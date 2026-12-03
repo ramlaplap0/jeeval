@@ -1,0 +1,30 @@
+{
+  "name": "jeeval-discord-bot",
+  "version": "1.0.0",
+  "description": "Jeeval AI - Bot Discord AI premium, gaul, bilingual (ID/EN), serba bisa: AI chat, translate, moderasi, music, leveling. Termux-ready!",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --check index.js && node index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "ai",
+    "openrouter",
+    "termux",
+    "gaul",
+    "indonesia"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "@discordjs/voice": "^0.19.2",
+    "play-dl": "^1.9.7",
+    "opusscript": "^0.1.1",
+    "dotenv": "^18.0.10"
+  }
+}

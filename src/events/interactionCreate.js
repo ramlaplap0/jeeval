@@ -1,0 +1,57 @@
+/**
+ * Jeeval AI • Event: interactionCreate (slash commands + tombol regenerate)
+ */
+const { Events } = require('discord.js');
+const { loadCommands } = require('../handler');
+const ai = require('../ai');
+const { regenerateRow, splitText, regenMap } = require('../embeds');
+
+const commands = loadCommands();
+
+module.exports = {
+  name: Events.InteractionCreate,
+  async execute(interaction) {
+    // ── Slash command ─────────────────────────────────────
+    if (interaction.isChatInputCommand()) {
+      const cmd = commands.get(interaction.commandName);
+      if (!cmd) return;
+      try {
+        await cmd.execute(interaction);
+      } catch (err) {
+        console.error(`[cmd:${interaction.commandName}]`, err);
+        const msg = `💀 Ada yang error pas jalanin command ini: \`${String(err.message || err).slice(0, 150)}\`. Coba lagi ya bestie.`;
+        if (interaction.deferred || interaction.replied) {
+          await interaction.editReply({ content: msg, embeds: [] }).catch(() => {});
+        } else {
+          await interaction.reply({ content: msg, ephemeral: true }).catch(() => {});
+        }
+      }
+      return;
+    }
+
+    // ── Tombol Regenerate jawaban AI ──────────────────────
+    if (interaction.isButton() && interaction.customId === 'jeeval:regen') {
+      const info = regenMap.get(interaction.message.id);
+      if (!info) {
+        return interaction.reply({ content: 'Jawaban ini udah kedaluwarsa di memori gue bestie 😅', ephemeral: true });
+      }
+      if (info.userId !== interaction.user.id) {
+        return interaction.reply({ content: 'Ini bukan jawaban pertanyaan lo bestie 💀', ephemeral: true });
+      }
+      await interaction.deferUpdate();
+      try {
+        const reply = await ai.regenerate(info.userId, info.question);
+        if (!reply) throw new Error('nggak ada yang bisa di-regenerate');
+        for (const chunk of splitText(reply)) {
+          await interaction.editReply({ content: chunk, components: [regenerateRow()] });
+          break; // editReply cuma sekali — chunk pertama (chunk berikutnya jarang terjadi di chat)
+        }
+        regenMap.set(interaction.message.id, { userId: info.userId, question: info.question });
+      } catch (err) {
+        await interaction.followUp({ content: `💀 Gagal regenerate: \`${String(err.message).slice(0, 120)}\`` , ephemeral: true }).catch(() => {});
+      }
+      return;
+    }
+  },
+  regenMap
+};

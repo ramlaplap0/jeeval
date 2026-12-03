@@ -1,0 +1,6 @@
+# Yang nggak perlu masuk git
+node_modules/
+.env
+data/
+*.log
+.DS_Store
