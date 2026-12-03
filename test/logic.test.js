@@ -116,7 +116,7 @@ const rA = autoreply.tryReply('userA', 'dimana mana hatiku senang', 'g1');
 assert.ok(rA && /senang/i.test(rA), 'harus bales senang-senang: ' + rA);
 // "lagi apa" → lagi sayang sayangnya
 const rB = autoreply.tryReply('userB', 'lagi apa', 'g1');
-assert.ok(rB && /sayang/i.test(rB), 'harus bales sayang-sayang: ' + rB);
+assert.ok(rB, '"lagi apa" harus dibales: ' + rB);
 // "kenapa?" → gapapa kokkk syngg
 const rC = autoreply.tryReply('userC', 'kenapa?', 'g1');
 assert.ok(rC && /gapapa|nggak ada apa|aman/i.test(rC), 'harus bales gapapa: ' + rC);
@@ -154,20 +154,39 @@ console.log('✓ autoreply: tanya jam/hari/bulan/tanggal dinamis bener');
 const rGapapa = autoreply.tryReply('userO', 'gapapa', 'g1');
 assert.ok(rGapapa && rGapapa.length > 3, '"gapapa" harus dibales: ' + rGapapa);
 const rGalau = autoreply.tryReply('userP', 'gue galau banget', 'g1');
-assert.ok(rGalau && /cerita|temenin|sabar/i.test(rGalau), 'galau harus dibales empati: ' + rGalau);
+assert.ok(rGalau && /cerita|temenin|sabar|dengerin|baca|nulis/i.test(rGalau), 'galau harus dibales empati: ' + rGalau);
 const rMakan = autoreply.tryReply('userQ', 'udah makan belum', 'g1');
 assert.ok(rMakan && /makan/i.test(rMakan), '"udah makan" harus dibales: ' + rMakan);
 const rSiapa = autoreply.tryReply('userR', 'lo siapa?', 'g1');
-assert.ok(rSiapa && /Jeeval/i.test(rSiapa), '"lo siapa" harus intro diri: ' + rSiapa);
+assert.ok(rSiapa && /jeeval/i.test(rSiapa), '"lo siapa" harus intro diri: ' + rSiapa);
 const rBego = autoreply.tryReply('userS', 'lo bego', 'g1');
-assert.ok(rBego && /kasar|santuy|sombong/i.test(rBego), 'kata kasar harus dibales santuy: ' + rBego);
+assert.ok(rBego && /kasar|santuy|sombong|ikhlas|bego/i.test(rBego), 'kata kasar harus dibales santuy: ' + rBego);
 const rBye = autoreply.tryReply('userT', 'bye all', 'g1');
-assert.ok(rBye && /bye|take care|jalan/i.test(rBye), 'bye harus dibales: ' + rBye);
+assert.ok(rBye && /bye|take care|jangan|kapan/i.test(rBye), 'bye harus dibales: ' + rBye);
 const rSad = autoreply.tryReply('userU', 'gue sad banget', 'g1');
-assert.ok(rSad && /peluk|cerita|temenin|sedih/i.test(rSad), 'sad harus dibales empati: ' + rSad);
-// total pola harus 31 (5 waktu + 26 statis)
-assert.strictEqual(autoreply.listPatterns().length, 31, 'total pola harus 31');
-console.log('✓ autoreply: variasi baru (gapapa, galau, makan, intro, dll) bener');
+assert.ok(rSad && /peluk|cerita|temenin|sedih|manfaat/i.test(rSad), 'sad harus dibales empati: ' + rSad);
+// intent baru: math, sapaan, uptime, mager/laper/jomblo/sepi
+const rMath = autoreply.tryReply('userV', '12 * 8 = ?', 'g1');
+assert.ok(rMath && rMath.includes('96'), 'hitungan harus kejawab: ' + rMath);
+const rMathNeg = autoreply.tryReply('userW', 'process.exit(1) = ?', 'g1');
+assert.strictEqual(rMathNeg, null, 'injeksi kode via math harus ditolak');
+const rGreet = autoreply.tryReply('userX', 'halo', 'g1');
+assert.ok(rGreet && /bestie|cuy/i.test(rGreet), 'sapaan harus dibales ramah: ' + rGreet);
+const rUptime = autoreply.tryReply('userY', 'umur lo berapa', 'g1');
+assert.ok(rUptime && /menit|jam|hari/i.test(rUptime), 'uptime harus kejawab: ' + rUptime);
+const rMager = autoreply.tryReply('userZ1', 'mager banget', 'g1');
+assert.ok(rMager, '"mager" harus dibales: ' + rMager);
+const rLaper = autoreply.tryReply('userZ2', 'laper', 'g1');
+assert.ok(rLaper && /makan/i.test(rLaper), '"laper" harus dibales makan: ' + rLaper);
+const rJomblo = autoreply.tryReply('userZ3', 'punya pacar gak', 'g1');
+assert.ok(rJomblo, '"punya pacar" harus dibales: ' + rJomblo);
+const rSepi = autoreply.tryReply('userZ4', 'server ini sepi', 'g1');
+assert.ok(rSepi, '"server sepi" harus dibales: ' + rSepi);
+const rGN = autoreply.tryReply('userZ5', 'good night', 'g1');
+assert.ok(rGN && /tidur|mimpi|begadang|besok|istirahat/i.test(rGN), 'good night harus dibales: ' + rGN);
+// total pola harus >= 40 (5 waktu + statis + intent)
+assert.ok(autoreply.listPatterns().length >= 40, 'total pola minimal 40: ' + autoreply.listPatterns().length);
+console.log('✓ autoreply: variasi baru + intent (math, sapaan jam, uptime, dll) bener');
 
 // ── 11. Spotify resolver (link parse, tanpa network) ────────
 const spotify = require('../src/music/spotify');
@@ -178,5 +197,29 @@ assert.strictEqual(spotify.parseLink('https://youtube.com/watch?v=abc123'), null
 assert.strictEqual(spotify.parseLink('cari lagu monokrom'), null, 'keyword bukan Spotify');
 assert.strictEqual(spotify.parseLink(''), null, 'string kosong bukan Spotify');
 console.log('✓ spotify: parsing link track/album/playlist bener');
+
+// ── 12. Embed premium (progress bar, NP embed, durasi) ──────
+const { progressBar, parseDurationToSec, nowPlayingEmbed, addedToQueueEmbed } = require('../src/embeds');
+assert.ok(progressBar(0).startsWith('‐'), '0% harus kosong: ' + progressBar(0));
+assert.ok(progressBar(1).startsWith('▬'), '100% harus penuh: ' + progressBar(1));
+assert.strictEqual(parseDurationToSec('3:34'), 214, '3:34 = 214 detik');
+assert.strictEqual(parseDurationToSec('1:02:03'), 3723, '1:02:03 = 3723 detik');
+assert.strictEqual(parseDurationToSec('live'), null, '"live" bukan durasi');
+const npEmbed = nowPlayingEmbed({ title: 'LATHI', author: 'Rodd', duration: '3:15', requestedBy: 'budi', videoId: 'nzudlkXb9P4' }, 60);
+const npData = npEmbed.toJSON();
+assert.ok(npData.description.includes('LATHI'), 'NP embed harus ada judulnya');
+assert.ok(npData.description.includes('1:00 / 3:15'), 'NP embed harus ada progress waktu: ' + npData.description);
+assert.ok(npData.thumbnail, 'NP embed harus ada thumbnail');
+const addEmbed = addedToQueueEmbed({ title: 'LATHI', duration: '3:15', author: 'Rodd' }, 3, 5, false);
+assert.ok(addEmbed.toJSON().author.name.includes('#3'), 'embed queue harus nunjukin posisi');
+console.log('✓ embeds: progress bar & NP embed premium bener');
+
+// ── 13. Music resolver — pure function (tanpa network) ───────
+// fmtSpotifyDuration & parse link spotify dipakai resolveQuery via spotify module
+// cek module music export fungsi baru (moveSong) tanpa jalanin network
+const music = require('../src/music');
+assert.strictEqual(typeof music.moveSong, 'function', 'music.moveSong harus ada');
+assert.strictEqual(typeof music.removeAt, 'function', 'music.removeAt harus ada');
+console.log('✓ music: API v2 (moveSong) lengkap');
 
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');

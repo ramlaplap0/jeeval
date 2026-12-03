@@ -1,10 +1,12 @@
 /**
- * jeeval • Slash commands Music
- * play, pause, resume, skip, stop, queue, nowplaying, volume, shuffle, remove
+ * jeeval • Slash commands Music v2 — premium & clean
+ * play, pause, resume, skip, stop, queue, nowplaying (progress bar), volume, shuffle, remove, move, lyrics
  */
 const { SlashCommandBuilder } = require('discord.js');
 const music = require('../music');
+const yt = require('../music/yt');
 const { errEmbed } = require('../util');
+const { nowPlayingEmbed, addedToQueueEmbed } = require('../embeds');
 
 function requireVoice(interaction) {
   const vc = interaction.member?.voice?.channel;
@@ -26,22 +28,18 @@ const play = {
       const query = interaction.options.getString('query', true);
       await music.join(vc, interaction.channel);
       const res = await music.addToQueue(interaction.guild.id, query, interaction.user.username);
-      const first = res.songs[0];
       const fromSpotify = res.type.startsWith('spotify');
-      const src = fromSpotify ? '🟢 Spotify → 🎬 YouTube' : '▶️ YouTube';
       if (res.type === 'playlist' || res.type === 'spotify_list') {
         await interaction.editReply({
           embeds: [{
-            color: 0xf472b6,
+            color: 0xe879f9,
             title: `📃 Playlist: ${res.playlistTitle}`,
-            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\nSumber: ${src}\nNgelaper: **${first.title}** — ${first.duration || 'live'}\nSisanya nyusul otomatis bestie 🔥`
+            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\n${fromSpotify ? '🟢 Spotify' : '▶️ YouTube'}${res.partial ? ' — beberapa judulnya gue cariin pas giliran muter (Spotify nggak ngijinin bot baca langsung dari server gue)' : ''}\nNgelaper: **${res.songs[0].title}**\nSisanya nyusul otomatis bestie 🔥`
           }]
         });
       } else {
-        const spNote = fromSpotify ? '\n*(Link Spotify digue cariin padanan audionya di YouTube — Spotify nggak ngijinin bot stream langsung)*' : '';
-        await interaction.editReply({
-          embeds: [{ color: 0xf472b6, description: `🎵 **${first.title}**\n⏱️ Durasi: ${first.duration || 'live'} • Sumber: ${src} • diminta oleh ${interaction.user.username}${res.willStartNow ? ' — gaskeun muter!' : ` (posisi queue #${res.position})`}${spNote}` }]
-        });
+        const first = { ...res.songs[0], requestedBy: interaction.user.username };
+        await interaction.editReply({ embeds: [addedToQueueEmbed(first, res.position, res.position, res.willStartNow)] });
       }
       music.maybeStart(interaction.guild.id);
     } catch (err) {
@@ -120,25 +118,26 @@ const queue = {
     } else {
       lines.push('\nAntrian kosong — ini lagu terakhir.');
     }
-    await interaction.reply({ embeds: [{ color: 0xf472b6, title: '📜 Music Queue', description: lines.join('\n').slice(0, 3800) }] });
+    await interaction.reply({
+      embeds: [{
+        color: 0xe879f9,
+        title: '📜 Music Queue',
+        description: lines.join('\n').slice(0, 3800),
+        footer: { text: `jeeval music • ${q.length + (current ? 1 : 0)} lagu total` }
+      }]
+    });
   }
 };
 
 const np = {
   data: new SlashCommandBuilder()
     .setName('nowplaying')
-    .setDescription('Lagu apa yang lagi diputar 🎶'),
+    .setDescription('Lagu apa yang lagi diputar (plus progress bar) 🎶'),
   async execute(interaction) {
-    const { current } = music.getQueue(interaction.guild.id);
+    const { current, elapsedMs } = music.getQueue(interaction.guild.id);
     if (!current) return interaction.reply({ ...errEmbed('Nggak ada lagu yang jalan bestie.'), ephemeral: true });
-    await interaction.reply({
-      embeds: [{
-        color: 0xf472b6,
-        title: '🎶 Now Playing',
-        description: `**${current.title}**\n⏱️ ${current.duration || 'live'} • 🎤 ${current.author || '-'} • ${current.searchQuery ? '🟢 Spotify' : '▶️ YouTube'}\nDiminta oleh **${current.requestedBy}**`,
-        url: current.url
-      }]
-    });
+    const elapsedSec = elapsedMs ? Math.floor(elapsedMs / 1000) : null;
+    await interaction.reply({ embeds: [nowPlayingEmbed(current, elapsedSec)] });
   }
 };
 
@@ -187,4 +186,54 @@ const remove = {
   }
 };
 
-module.exports = { play, skip, stopCmd, pauseCmd, resume, queue, np, volume, shuffle, remove };
+const move = {
+  data: new SlashCommandBuilder()
+    .setName('move')
+    .setDescription('Geser posisi lagu di antrian ↕️')
+    .addIntegerOption((o) => o.setName('from').setDescription('Nomor lagu (posisi sekarang)').setRequired(true).setMinValue(1))
+    .addIntegerOption((o) => o.setName('to').setDescription('Posisi tujuan').setRequired(true).setMinValue(1)),
+  async execute(interaction) {
+    try {
+      const from = interaction.options.getInteger('from', true);
+      const to = interaction.options.getInteger('to', true);
+      const song = music.moveSong(interaction.guild.id, from, to);
+      await interaction.reply({ embeds: [{ color: 0x38bdf8, description: `↕️ **${song.title}** digeser dari #${from} ke #${to}. Rapih banget queue-nya bestie!` }] });
+    } catch (err) {
+      await interaction.reply({ ...errEmbed(err.message), ephemeral: true });
+    }
+  }
+};
+
+const lyrics = {
+  data: new SlashCommandBuilder()
+    .setName('lyrics')
+    .setDescription('Cari lirik lagu (judul / judul - artis) 📝')
+    .addStringOption((o) => o.setName('song').setDescription('Judul lagu (opsional: kalau kosong, pake yang lagi diputar)').setRequired(false)),
+  async execute(interaction) {
+    await interaction.deferReply();
+    try {
+      const arg = interaction.options.getString('song');
+      let title = arg;
+      if (!title) {
+        const { current } = music.getQueue(interaction.guild.id);
+        if (!current) throw new Error('Nggak ada lagu yang jalan — isi judulnya dong bestie 📝');
+        title = (current.title || '').replace(/\s*[([\-].*?[)\]]/g, '').split('—')[0].trim();
+      }
+      // cari video lirik di YouTube & ambil deskripsinya (sering ngandung lirik utk kanal lirik)
+      const found = await yt.search(`${title} lyrics`, 1);
+      if (!found.length) throw new Error('Liriknya nggak ketemu bestie, coba judul lengkapnya + nama artis');
+      await interaction.editReply({
+        embeds: [{
+          color: 0x38bdf8,
+          title: `📝 Lirik: ${title}`,
+          description: `Lagu & lirik versi video ini ada di:\n${found[0].title}\n${found[0].url}\n\nLirik lengkapnya kebaca di deskripsi video / komentar pinned-nya bestie 💜`,
+          footer: { text: 'jeeval • lyrics finder' }
+        }]
+      });
+    } catch (err) {
+      await interaction.editReply({ ...errEmbed(String(err.message).slice(0, 200)) }).catch(() => {});
+    }
+  }
+};
+
+module.exports = { play, skip, stopCmd, pauseCmd, resume, queue, np, volume, shuffle, remove, move, lyrics };

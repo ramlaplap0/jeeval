@@ -163,7 +163,8 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 | `gue galau` / `rindu` / `capek` / `bosan` / `udah makan?` / `lo siapa?` / `bye` / `happy birthday` / `love you` | variasi jawaban gaul random |
 | `halo` / `p` / `wkwkwk` / `gue sad` / `gas!` | dibales variasi jawaban gaul random |
 
-- Tiap pola punya beberapa variasi jawaban (total **31 pola**) — diambil random biar nggak monoton
+- Tiap pola punya beberapa variasi jawaban (total **40+ pola**) — diambil random biar nggak monoton
+- **Intent recognition baru**: sapaan dibales sesuai jam sekarang (pagi/siang/sore/malam), hitungan sederhana dijawab langsung (`12*8=` → `96 bestie`), `umur lo` → uptime bot real, plus pola baru: mager, laper, punya pacar?, server sepi, semangat, maaf, good night, anjay, dan lainnya
 - Tanya jam/hari/bulan/tanggal = jawaban dinamis beneran dari jam server (bukan teks mati), zona bisa diatur via env `TIMEZONE` (default `Asia/Jakarta`)
 - Cooldown 4 detik per user + **nggak nge-hijack** pertanyaan serius (kalau lo nanya hal beneran, bot nggak nge-reply norak)
 - Kelola via `/autoreply action: on / off / list` (butuh izin Manage Server)
@@ -192,15 +193,19 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 /play query: https://open.spotify.com/playlist/xxx # link Spotify PLAYLIST 🟢 (max 100 lagu)
 /queue                             # lihat antrian
 /skip                              # skip lagu sekarang
-/nowplaying                        # info lagu yang jalan ( YouTube / Spotify )
+/nowplaying                        # info lagu + progress bar ▬▬▬▭▭ + thumbnail
 /volume percent: 80                # atur volume
 /shuffle                           # acak queue
 /remove number: 3                   # hapus lagu ke-3 dari queue
+/move from: 5 to: 1                # geser lagu ke posisi lain ⬆️ BARU
+/lyrics [song]                     # cari lirik lagu (default: yang lagi diputar) ⬆️ BARU
 /pause  →  /resume  →  /stop
 ```
-**Spotify support** 🟢 — link track/album/playlist Spotify langsung bisa! Gue ambil judul + artisnya dari Spotify, terus cariin padanan audionya di YouTube (Spotify nggak ngijinin bot stream langsung, jadi ini cara resmi yang paling deket). Tanpa API key, tanpa dependency baru. Playlist besar (50+ lagu) aman di-handle.
+**Spotify support** 🟢 — link track/album/playlist Spotify langsung bisa! Gue ambil judul + artisnya dari Spotify, terus cariin padanan audionya di YouTube (Spotify nggak ngijinin bot stream langsung, jadi ini cara resmi yang paling deket). Tanpa API key, tanpa dependency baru. Playlist besar (50+ lagu) aman di-handle. Kalau metadata Spotify nggak kebaca dari server bot (misal region-keblok), lagunya **tetep keputer** — judul dicari pas giliran muter.
 
-**Video YouTube** 🎬 — paste link video apa pun (vlog, podcast, tutorial, tontonan): audio-nya dimuter di voice channel. Judul & durasi video tetep kebaca di /nowplaying & /queue.
+**Video YouTube** 🎬 — paste link video apa pun (vlog, podcast, tutorial, tontonan): audio-nya dimuter di voice channel. Judul, durasi, artis, & thumbnail tetep kebaca di /nowplay
+
+**Tampilan premium** ✨ — /nowplaying & /play pake embed premium: progress bar posisi lagu (`▬▬▬▭▭ 1:30 / 4:23`), thumbnail video, info artis & pemesan, footer rapi konsisten.
 
 > Bot auto-cabut dari voice kalau nggak ada yang dengerin selama 5 menit. Bot pakai **opusscript (pure JS)** — **nggak butuh ffmpeg** alias ringan buat Termux!
 
