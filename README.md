@@ -7,7 +7,7 @@
 ║  🤖 AI Chat gaul + inget konteks per user  ║
 ║  🌍 Translate 24+ bahasa, auto-detect      ║
 ║  🔨 Moderasi + anti-spam otomatis          ║
-║  🎵 Music YouTube (queue, volume, shuffle) ║
+║  🎵 Music YouTube + SPOTIFY (queue, volume) ║
 ║  ⚡ Leveling XP + rank card + leaderboard   ║
 ║  👋 Welcome member baru + auto-role         ║
 ║  🎈 Auto-reply gaul instan (non-AI)         ║
@@ -159,9 +159,12 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 | `dimana mana hatiku senang` | `di mana mana juga hatiku senang banget bestie` |
 | `lagi apa` | `lagi sayang sayangnyaa` |
 | `kenapa` | `gapapa kokkk syngg!` |
+| `jam berapa` / `hari apa` / `bulan apa` / `tanggal berapa` | jawaban **real dari jam server** (zona WIB): `sekarang jam 14:05 WIB, hari Kamis` — non-AI |
+| `gue galau` / `rindu` / `capek` / `bosan` / `udah makan?` / `lo siapa?` / `bye` / `happy birthday` / `love you` | variasi jawaban gaul random |
 | `halo` / `p` / `wkwkwk` / `gue sad` / `gas!` | dibales variasi jawaban gaul random |
 
-- Tiap pola punya beberapa variasi jawaban — diambil random biar nggak monoton
+- Tiap pola punya beberapa variasi jawaban (total **31 pola**) — diambil random biar nggak monoton
+- Tanya jam/hari/bulan/tanggal = jawaban dinamis beneran dari jam server (bukan teks mati), zona bisa diatur via env `TIMEZONE` (default `Asia/Jakarta`)
 - Cooldown 4 detik per user + **nggak nge-hijack** pertanyaan serius (kalau lo nanya hal beneran, bot nggak nge-reply norak)
 - Kelola via `/autoreply action: on / off / list` (butuh izin Manage Server)
 
@@ -181,16 +184,24 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 
 ### 🎵 Music
 ```bash
-/play query: melly - bahagia       # play lagu (judul atau link YouTube)
-/play query: https://youtu.be/xxx
+/play query: melly - bahagia                      # judul lagu (cari di YouTube)
+/play query: https://youtu.be/xxx                  # link video YouTube (audio-nya yg dimuter)
+/play query: https://youtube.com/watch?v=xxx      # link video panjang juga bisa
+/play query: https://open.spotify.com/track/xxx   # link Spotify TRACK 🟢
+/play query: https://open.spotify.com/album/xxx    # link Spotify ALBUM 🟢 (semua lagu masuk queue)
+/play query: https://open.spotify.com/playlist/xxx # link Spotify PLAYLIST 🟢 (max 100 lagu)
 /queue                             # lihat antrian
 /skip                              # skip lagu sekarang
-/nowplaying                        # info lagu yang jalan
+/nowplaying                        # info lagu yang jalan ( YouTube / Spotify )
 /volume percent: 80                # atur volume
 /shuffle                           # acak queue
-/remove number: 3                  # hapus lagu ke-3 dari queue
+/remove number: 3                   # hapus lagu ke-3 dari queue
 /pause  →  /resume  →  /stop
 ```
+**Spotify support** 🟢 — link track/album/playlist Spotify langsung bisa! Gue ambil judul + artisnya dari Spotify, terus cariin padanan audionya di YouTube (Spotify nggak ngijinin bot stream langsung, jadi ini cara resmi yang paling deket). Tanpa API key, tanpa dependency baru. Playlist besar (50+ lagu) aman di-handle.
+
+**Video YouTube** 🎬 — paste link video apa pun (vlog, podcast, tutorial, tontonan): audio-nya dimuter di voice channel. Judul & durasi video tetep kebaca di /nowplaying & /queue.
+
 > Bot auto-cabut dari voice kalau nggak ada yang dengerin selama 5 menit. Bot pakai **opusscript (pure JS)** — **nggak butuh ffmpeg** alias ringan buat Termux!
 
 ### ⚡ Leveling

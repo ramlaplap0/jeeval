@@ -17,8 +17,8 @@ function requireVoice(interaction) {
 const play = {
   data: new SlashCommandBuilder()
     .setName('play')
-    .setDescription('Puter lagu / playlist dari YouTube 🎵 (nama, link video, atau link playlist)')
-    .addStringOption((o) => o.setName('query').setDescription('Judul lagu / link video / link playlist YouTube').setRequired(true)),
+    .setDescription('Puter lagu dari YouTube / Spotify (nama, link video, playlist, atau link Spotify) 🎵')
+    .addStringOption((o) => o.setName('query').setDescription('Judul lagu / link YouTube / link Spotify (track, album, playlist)').setRequired(true)),
   async execute(interaction) {
     await interaction.deferReply();
     try {
@@ -27,17 +27,20 @@ const play = {
       await music.join(vc, interaction.channel);
       const res = await music.addToQueue(interaction.guild.id, query, interaction.user.username);
       const first = res.songs[0];
-      if (res.type === 'playlist') {
+      const fromSpotify = res.type.startsWith('spotify');
+      const src = fromSpotify ? '🟢 Spotify → 🎬 YouTube' : '▶️ YouTube';
+      if (res.type === 'playlist' || res.type === 'spotify_list') {
         await interaction.editReply({
           embeds: [{
             color: 0xf472b6,
             title: `📃 Playlist: ${res.playlistTitle}`,
-            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\nNgelaper: **${first.title}** — ${first.duration || 'live'}\nSisanya nyusul otomatis bestie 🔥`
+            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\nSumber: ${src}\nNgelaper: **${first.title}** — ${first.duration || 'live'}\nSisanya nyusul otomatis bestie 🔥`
           }]
         });
       } else {
+        const spNote = fromSpotify ? '\n*(Link Spotify digue cariin padanan audionya di YouTube — Spotify nggak ngijinin bot stream langsung)*' : '';
         await interaction.editReply({
-          embeds: [{ color: 0xf472b6, description: `🎵 **${first.title}**\n⏱️ Durasi: ${first.duration || 'live'} • diminta oleh ${interaction.user.username}${res.willStartNow ? ' — gaskeun muter!' : ` (posisi queue #${res.position})`}` }]
+          embeds: [{ color: 0xf472b6, description: `🎵 **${first.title}**\n⏱️ Durasi: ${first.duration || 'live'} • Sumber: ${src} • diminta oleh ${interaction.user.username}${res.willStartNow ? ' — gaskeun muter!' : ` (posisi queue #${res.position})`}${spNote}` }]
         });
       }
       music.maybeStart(interaction.guild.id);
@@ -132,7 +135,7 @@ const np = {
       embeds: [{
         color: 0xf472b6,
         title: '🎶 Now Playing',
-        description: `**${current.title}**\n⏱️ ${current.duration || 'live'} • 🎤 ${current.author || '-'}\nDiminta oleh **${current.requestedBy}**`,
+        description: `**${current.title}**\n⏱️ ${current.duration || 'live'} • 🎤 ${current.author || '-'} • ${current.searchQuery ? '🟢 Spotify' : '▶️ YouTube'}\nDiminta oleh **${current.requestedBy}**`,
         url: current.url
       }]
     });

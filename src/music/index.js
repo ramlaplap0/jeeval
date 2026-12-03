@@ -9,6 +9,7 @@ const {
 } = require('@discordjs/voice');
 const play = require('play-dl');
 const config = require('../config');
+const spotify = require('./spotify');
 
 // guildId → { textChannel, queue: [song], current, player, connection, volume, lastActive, advancing }
 const sessions = new Map();
@@ -58,10 +59,20 @@ async function playNext(guildId) {
         s.textChannel?.send('📻 Queue abis. Kalo mau lanjut, gaskeun `/play` lagi ya bestie! 💜').catch(() => {});
         return;
       }
-      s.current = song;
-      s.lastActive = Date.now();
+        s.current = song;
+        s.lastActive = Date.now();
       try {
-        const stream = await play.stream(song.url, { quality: 2 }); // quality 2 = audio only (webm/opus)
+        // Lagu Spotify: URL-nya belum ada → cari padanan di YouTube pas mau diputar (lazy).
+        // Hemat request & tahan rate-limit: lagu yang nggak jadi diputar nggak pernah di-search.
+        let url = song.url;
+        if (!url && song.searchQuery) {
+          const found = await play.search(song.searchQuery, { limit: 1, source: { youtube: 'video' } });
+          if (!found.length) throw new Error('Padanan YouTube-nya nggak ketemu');
+          url = found[0].url;
+          song.title = found[0].title || song.title; // judul asli YouTube lebih akurat
+          song.duration = found[0].durationRaw || song.duration;
+        }
+        const stream = await play.stream(url, { quality: 2 }); // quality 2 = audio only (webm/opus)
         const resource = createAudioResource(stream.stream, { inlineVolume: true });
         resource.volume.setVolume(s.volume);
         s.player.play(resource);
@@ -157,15 +168,35 @@ async function join(voiceChannel, textChannel) {
 }
 
 /**
- * Resolve query (judul / link video / link playlist YouTube) → daftar lagu.
- * return { type: 'video'|'playlist', songs: [{title,url,duration,author}], playlistTitle }
+ * Resolve query (judul / link video / playlist YouTube / link Spotify) → daftar lagu.
+ * Link Spotify → metadata (judul + artis) diambil dari embed Spotify, URL YouTube di-cari LAZY pas diputar.
+ * return { type: 'video'|'playlist'|'spotify_track'|'spotify_list', songs, playlistTitle }
  */
 async function resolveQuery(query) {
-  // 1. Validasi URL via play.validate (verified works)
-  if (/^https?:\/\//i.test(query.trim())) {
-    const kind = await play.validate(query.trim()).catch(() => false);
+  const q = String(query || '').trim();
+
+  // 1. Link Spotify (track / album / playlist) → tanpa AI, tanpa API key
+  if (spotify.parseLink(q)) {
+    const sp = await spotify.resolve(q);
+    const songs = sp.songs.map((t) => ({
+      title: t.artist ? `${t.title} — ${t.artist}` : t.title,
+      url: null,                        // belum ada — di-cari pas mau diputar
+      searchQuery: t.artist ? `${t.title} ${t.artist} audio` : `${t.title} audio`,
+      duration: t.durationSec ? fmtSpotifyDuration(t.durationSec) : undefined,
+      author: t.artist || 'Spotify'
+    }));
+    return {
+      type: sp.type === 'track' ? 'spotify_track' : 'spotify_list',
+      playlistTitle: sp.title,
+      songs
+    };
+  }
+
+  // 2. Validasi URL YouTube via play.validate
+  if (/^https?:\/\//i.test(q)) {
+    const kind = await play.validate(q).catch(() => false);
     if (kind === 'yt_video') {
-      const info = await play.video_basic_info(query.trim());
+      const info = await play.video_basic_info(q);
       const d = info.video_details;
       return {
         type: 'video',
@@ -175,16 +206,16 @@ async function resolveQuery(query) {
     if (kind === 'yt_playlist') {
       // playlist_info kadang gagal di beberapa playlist → defensive, fallback cari video biasa
       try {
-        const pl = await play.playlist_info(query.trim(), { incomplete: true });
+        const pl = await play.playlist_info(q, { incomplete: true });
         const videos = pl.videos.slice(0, config.MUSIC_MAX_QUEUE); // tahan fetch berat
         return {
           type: 'playlist',
-          playlistTitle: pl.title,
+          playlistTitle: detitle(pl.title),
           songs: videos.map((v) => ({ title: v.title, url: v.url, duration: v.durationRaw, author: v.channel?.name }))
         };
       } catch {
         // fallback: ekstrak `v=` kalau ada (link watch dengan list) → play single video
-        const vm = query.match(/[?&]v=([\w-]{11})/);
+        const vm = q.match(/[?&]v=([\w-]{11})/);
         if (vm) return resolveQuery(`https://www.youtube.com/watch?v=${vm[1]}`);
         throw new Error('Playlist-nya nggak bisa gue baca bestie — coba link video biasa ya');
       }
@@ -192,11 +223,24 @@ async function resolveQuery(query) {
     // URL non-YouTube / tak dikenal → cari pake string URL-nya sebagai keyword
   }
 
-  // 2. Keyword search
-  const results = await play.search(query, { limit: 1, source: { youtube: 'video' } });
+  // 3. Keyword search
+  const results = await play.search(q, { limit: 1, source: { youtube: 'video' } });
   if (!results.length) throw new Error('Lagunya nggak ketemu bestie, coba keyword lain ya');
   const r = results[0];
   return { type: 'video', songs: [{ title: r.title, url: r.url, duration: r.durationRaw, author: r.channel?.name }] };
+}
+
+/** 75 → "1:15" (durasi Spotify ms→menit:detik buat tampilan queue) */
+function fmtSpotifyDuration(sec) {
+  if (!sec || sec < 0) return undefined;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Judul playlist YouTube kadang kepotong → bersihin sisanya */
+function detitle(t) {
+  return String(t || '').replace(/\s+/g, ' ').trim();
 }
 
 /** Tambahin hasil resolve ke queue. return ringkasan. */
@@ -293,3 +337,4 @@ module.exports = {
   join, addToQueue, resolveQuery, maybeStart, skip, pause, resume, setVolume,
   getQueue, stop, shuffleQueue, removeAt, getSession, countListeners
 };
+// fmtSpotifyDuration/detitle cuma helper internal — nggak diekspor

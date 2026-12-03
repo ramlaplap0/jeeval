@@ -53,6 +53,9 @@ const config = {
   MUSIC_LEAVE_AFTER_SEC: 300,
   MUSIC_DEFAULT_VOLUME: 0.6,
 
+  // ── Zona waktu buat fitur tanya jam/hari/bulan (non-AI) ─────
+  TIMEZONE: process.env.TIMEZONE || 'Asia/Jakarta',
+
   // ── Warning otomatis ───────────────────────────────────────
   WARN_AUTO: [
     { warns: 3, action: 'timeout', durationMin: 60 },

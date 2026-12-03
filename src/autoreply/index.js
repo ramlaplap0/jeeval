@@ -1,8 +1,9 @@
 /**
  * Jeeval AI • Auto-reply gaul hardcode — 100% TANPA AI
- * Respon pesan-pesan khas obrolan santuy (kata sapaan, "lagi apa", "di mana", dll)
+ * Respon pesan-pesan khas obrolan santuy (sapaan, "lagi apa", "di mana mana", tanya jam/hari/bulan, dll)
  * Dipasang SEBELUM trigger AI di messageCreate, jadi jawaban instan & gratis (nggak makan credit OpenRouter).
- * Enabled per-guild via /autoreply (default: on), di DM selalu aktif buat AI.
+ * Tanya jam/hari/bulan/tanggal = jawaban DINAMIS dari jam server (Intl + zona waktu config, bukan AI).
+ * Enabled per-guild via /autoreply (default: on).
  */
 const config = require('../config');
 const { readJSON, writeJSON } = require('../store');
@@ -22,40 +23,114 @@ function setEnabled(guildId, enabled) {
   return enabled;
 }
 
-// ── Bank jawaban (regex → beberapa variasi, diambil random) ──
-// Variasi biar nggak monoton — user nanya hal sama dua kali, dapet jawaban beda.
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// ── Info waktu (non-AI: Intl + zona waktu dari config, default Asia/Jakarta) ──
+const TZ_LABELS = { 'Asia/Jakarta': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
+
+function timeInfo() {
+  const tz = config.TIMEZONE || 'Asia/Jakarta';
+  const now = new Date();
+  const fmt = (opts) => new Intl.DateTimeFormat('id-ID', { timeZone: tz, ...opts }).format(now);
+  return {
+    time: fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':'),
+    day: fmt({ weekday: 'long' }),                                // Kamis
+    month: fmt({ month: 'long' }),                                // Desember
+    date: fmt({ day: 'numeric', month: 'long', year: 'numeric' }), // 3 Desember 2026
+    year: fmt({ year: 'numeric' }),
+    tzLabel: TZ_LABELS[tz] || ''
+  };
+}
+
+/** Pola pertanyaan waktu → bagian jawaban yang diminta user */
+const TIME_RULES = [
+  { re: /\b(?:jam|pukul)\s*(?:berapa|brp|brapa|apa)\b/i, kind: 'time', sample: 'jam berapa sekarang' },
+  { re: /\bhari\s*(?:apa|ini\s*apa|ap)\b/i, kind: 'day', sample: 'hari apa sekarang' },
+  { re: /\bbulan\s*(?:apa|berapa|brp|ap)\b/i, kind: 'month', sample: 'bulan apa sekarang' },
+  { re: /\btanggal\s*(?:berapa|brp|brapa)\b/i, kind: 'date', sample: 'tanggal berapa sekarang' },
+  { re: /\btahun\s*(?:berapa|brp|brapa)\b/i, kind: 'year', sample: 'tahun berapa sekarang' }
+];
+
+const TIME_REPLY_TEMPLATES = [
+  'sekarang {info} bestie',
+  'nih bestie: {info}',
+  'gue cek jam dulu ya... oke, {info} bestie',
+  '{info} cuy, gitu aja kok di tanya',
+  '{info} bestie - lengkap kan?'
+];
+
+/** Cek apakah pesan nanya waktu. return jawaban string, atau null. */
+function tryTimeReply(text) {
+  const t = String(text || '').trim();
+  const info = timeInfo();
+  const parts = [];
+  const seen = new Set();
+  const FRAGMENTS = {
+    time: `jam ${info.time} ${info.tzLabel}`.trim(),
+    day: `hari ${info.day}`,
+    month: `bulan ${info.month}`,
+    date: `tanggal ${info.date}`,
+    year: `tahun ${info.year}`
+  };
+  for (const r of TIME_RULES) {
+    if (r.re.test(t) && !seen.has(r.kind)) {
+      seen.add(r.kind);
+      parts.push(FRAGMENTS[r.kind]);
+    }
+  }
+  if (!parts.length) return null;
+  // gabung rapi: "jam 14:05 WIB, hari Kamis, tanggal 3 Desember 2026"
+  const infoStr = parts.join(', ').replace(/\s+/g, ' ');
+  return pick(TIME_REPLY_TEMPLATES).replace('{info}', infoStr);
+}
+
+// ── Bank jawaban statis (regex → variasi random) ──
 const RULES = [
   {
-    // "dimana mana hatiku senang" → jawab senang-senang
     re: /\b(dimana\s*mana|di\s*mana\s*mana|dimanamana)\b/i,
+    sample: 'dimana mana hatiku senang',
     replies: [
       'di mana mana juga hatiku senang banget bestie',
       'hatiku juga senang-senangnya kalau lo nanya gitu',
-      'ikut senang-senang cuy'
+      'ikut senang-senang cuy',
+      'hati gue juga senang-senangnya di sini bestie'
     ]
   },
   {
-    // "kenapa" / "gapapa" barengan — variasi syngg
     re: /^(kenapa|knpa|knp)\b.*\?*$/i,
+    sample: 'kenapa?',
     replies: [
       'gapapa kokkk syngg!',
       'nggak ada apa-apa kokek, santuy bestie',
       'aman terkendali kok syngg',
-      'gapapa apa kokkk santuy'
+      'gapapa apa kokkk santuy',
+      'gapapa kok syngg, jangan overthinking ya',
+      'nggak ada apa apa bestie, chill aja'
     ]
   },
   {
-    // "lagi apa" → lagi sayang sayangnya
+    re: /^(gapapa|gpp|gapapa\s*kok|gak\s*apa\s*apa)\b/i,
+    sample: 'gapapa',
+    replies: [
+      'sip bestie, kalo gapapa ya gapapa dong',
+      'okeh bestie, tenang aja ya',
+      'yosh aman bestie'
+    ]
+  },
+  {
     re: /^(lagi\s*apa|lg\s*apa|lagi\s*ap|lg\s*ap)\b/i,
+    sample: 'lagi apa',
     replies: [
       'lagi sayang sayangnyaa',
       'lagi sayang-sayangnya sama bestie semua',
-      'lagi mikirin bestie satu-satunya'
+      'lagi mikirin bestie satu-satunya',
+      'lagi standby nungguin lo chat bestie',
+      'lagi duduk manis di server bestie'
     ]
   },
   {
-    // "lagi dimana"
-    re: /^(lagi\s*di\s*mana|lg\s*dmn)\b/i,
+    re: /^(lagi\s*di\s*mana|lg\s*dmn|lagi\s*dimana)\b/i,
+    sample: 'lagi di mana',
     replies: [
       'lagi di hati bestie semua nih',
       'lagi di sini temani lo dong',
@@ -63,39 +138,52 @@ const RULES = [
     ]
   },
   {
-    // sapaan umum
     re: /^(halo|hallo|hello|hai|hi|hey|oi|oy|p|assalamualaikum|asalamualaikum|met\s*pagi|selamat\s*pagi)\b/i,
+    sample: 'halo',
     replies: [
       'halooo bestie',
       'halo bestie, apa kabar?',
       'yoi halo bestie',
       'halo bestie, ada apa?',
-      'halo dong bestie'
+      'halo dong bestie',
+      'halo halo bestie, mabar yuk',
+      'yosh bestie, apa nih kabarnya'
     ]
   },
   {
-    // "apa kabar"
-    re: /^(apa\s*kabar|apa\s*kbr|gimana\s*kabarnya|gmn\s*kbr)\b/i,
+    re: /^(selamat|slamat)\s*(siang|sore|malam|mlm)\b/i,
+    sample: 'selamat malam',
+    replies: [
+      'sama-sama bestie, semoga harimu lancar yah',
+      'met juga bestie! jaga kesehatan ya',
+      'halo juga bestie, stay healthy yah'
+    ]
+  },
+  {
+    re: /^(apa\s*kabar|apa\s*kbr|gimana\s*kabarnya|gmn\s*kbr|kabar\s*gimana)\b/i,
+    sample: 'apa kabar',
     replies: [
       'baik banget bestie, lo gimana?',
       'alhamdulillah sehat bestie, lo sendiri gimana?',
       'kabarku top markotop, lo gimana nih?',
-      'sehat walafiat dong bestie'
+      'sehat walafiat dong bestie',
+      'fit-fit aja bestie, lo gimana?'
     ]
   },
   {
-    // makasih
-    re: /^(makasih|mksh|thanks|thank\s*you|thx|ty|tengkyu|tq)\b/i,
+    re: /^(makasih|mksh|thanks|thank\s*you|thx|ty|tengkyu|tq|makasih\s*ya)\b/i,
+    sample: 'makasih',
     replies: [
       'sama-sama bestie',
       'santuy aja bestie',
       'with my pleasure bestie',
-      'gaskeun bestie, kapan aja'
+      'gaskeun bestie, kapan aja',
+      'kapan aja bestie, gue siap 24 jam'
     ]
   },
   {
-    // "sad" / curhatan pendek
     re: /^(gue\s*sad|aku\s*sad|sedih\s*banget|gue\s*sedih|aku\s*sedih|nangis)\b/i,
+    sample: 'gue sad banget',
     replies: [
       'sini peluk bestie',
       'yaa sini cerita bestie, gue dengerin',
@@ -104,8 +192,126 @@ const RULES = [
     ]
   },
   {
-    // "p"
+    re: /^(galau|gue\s*galau|aku\s*galau|lagi\s*galau)\b/i,
+    sample: 'gue galau',
+    replies: [
+      'sini cerita bestie, gue dengerin pelan pelan',
+      'galau itu tandanya hati lo lagi update OS bestie, sabar ya',
+      'sini gue temenin, curhat santuy aja'
+    ]
+  },
+  {
+    re: /^(rindu|gue\s*rindu|aku\s*rindu|kangen)\b/i,
+    sample: 'rindu',
+    replies: [
+      'rindu itu manusiawi bestie, sini gue temenin',
+      'kangen aja juga bestie, chat terus yah',
+      'rindunya ditulis aja bestie, semoga kebaca sama yang dituju'
+    ]
+  },
+  {
+    re: /^(capek|capai|letih|penat|gue\s*capek|aku\s*capek)\b/i,
+    sample: 'capek banget',
+    replies: [
+      'rehat dulu bestie, jangan dipaksa terus',
+      'santuy bestie, tarik napas dulu',
+      'capek itu valid bestie, rehat dulu yah'
+    ]
+  },
+  {
+    re: /^(bosan|bosen|boring)\b/i,
+    sample: 'bosan nih',
+    replies: [
+      'coba /play lagu bestie, santuy sambil dengerin musik',
+      'bosan? ajak gue ngobrol dong bestie',
+      'cari gaskeun baru bestie, jangan bengong terus'
+    ]
+  },
+  {
+    re: /^(udah\s*makan|udh\s*makan|sudah\s*makan|mkn\s*udah)\b/i,
+    sample: 'udah makan belum',
+    replies: [
+      'udah bestie, lo udah makan belum? jangan lupa makan ya',
+      'udah donk, lo juga jangan skip makan bestie',
+      'baru aja bestie, makan bareng yuk (virtual)'
+    ]
+  },
+  {
+    re: /^(tes|test|tess|testing)\b/i,
+    sample: 'tes',
+    replies: [
+      'koneksi aman bestie, gue online!',
+      'tes received bestie, gue hidup kok',
+      'oke bestie, gue kebaca. gaskeun!'
+    ]
+  },
+  {
+    re: /^(lo\s*siapa|lu\s*siapa|loe\s*siapa|kamu\s*siapa|km\s*siapa)\b/i,
+    sample: 'lo siapa?',
+    replies: [
+      'gue Jeeval AI bestie, bot paling santuy se-Discord',
+      'gue Jeeval AI, asisten serba bisa lo semua',
+      'Jeeval AI namanya bestie, seneng bisa nemenin'
+    ]
+  },
+  {
+    re: /^(keren|keren\s*banget|mantap|mantul|top|gokil|nice|gg)\b/i,
+    sample: 'keren!',
+    replies: [
+      'awikwok makasih bestie',
+      'top markotop juga bestie',
+      'hehe, gaskeun aja bestie',
+      'mantap dong, bareng bestie semua'
+    ]
+  },
+  {
+    re: /^(bye|bubye|good\s*bye|goodbye|cabut|pp)\b/i,
+    sample: 'bye bestie',
+    replies: [
+      'bye bestie, jangan lupa balik lagi yah',
+      'cabut juga bestie? hati hati di jalan',
+      'oke bestie, take care!'
+    ]
+  },
+  {
+    re: /^(happy\s*(birthday|bday|ultah)|selamat\s*ultah|happy\s*ultah)\b/i,
+    sample: 'happy birthday',
+    replies: [
+      'happy birthday bestie! semoga panjang umur dan bahagia terus',
+      'ULTAH BESTIE! many many returns yah',
+      'happy happy birthday bestie, semoga semua wish lo tercapai'
+    ]
+  },
+  {
+    re: /^(aku\s*(sayang|cinta)|i\s*love\s*(you|u)|love\s*(you|u)|sayang\s*banget|sayang\s*bgt)\b/i,
+    sample: 'love you',
+    replies: [
+      'gue juga sayang bestie',
+      'awikwok, gue juga sayang sayang bestie',
+      'sayang sayangnyaa bestie'
+    ]
+  },
+  {
+    re: /^(bucin|bucin\s*banget|gue\s*bucin)\b/i,
+    sample: 'gue bucin',
+    replies: [
+      'bucin detected bestie, stay strong yah',
+      'bucin boleh, tapi jangan lupa self love bestie',
+      'sad boy hours detected bestie, sini gue temenin'
+    ]
+  },
+  {
+    re: /\b(bego|bodoh|dongo|goblok|tolol)\b/i,
+    sample: 'lo bego',
+    replies: [
+      'ihh kasar banget bestie, tapi gue maapin kok',
+      'santuy bestie, gue nggak gondok (dikit)',
+      'ihh sombong, nanti gue ngambek lho bestie'
+    ]
+  },
+  {
     re: /^p$/i,
+    sample: 'p',
     replies: [
       'p bestie, ada apa?',
       'yoi p dong bestie',
@@ -113,8 +319,8 @@ const RULES = [
     ]
   },
   {
-    // "wkwk" / ketawa → ikut ketawa
     re: /^(wkwk|wkwkwk|wkwkwkwk|wkwkwkwkwk|haha+|hehe+|hihi+|lol)\b/i,
+    sample: 'wkwkwk',
     replies: [
       'wkwkwkwk bestie',
       'wkwk lucu banget sih',
@@ -123,8 +329,8 @@ const RULES = [
     ]
   },
   {
-    // "gas" / "gaskeun" bareng
     re: /^(gas|gaskeun|gaskeunn|yuk|kuy)\b.*!*/i,
+    sample: 'gas!',
     replies: [
       'gaskeun bestie!',
       'yuk bestie, gas!',
@@ -140,6 +346,7 @@ const REPLY_COOLDOWN_MS = 4 * 1000; // 4 detik
 
 /**
  * Coba balas pesan (instant, tanpa AI).
+ * Urutan: pertanyaan waktu (dinamis) → pola statis.
  * return string reply, atau null kalau nggak ada yang cocok / lagi cooldown / disabled.
  */
 function tryReply(userId, content, guildId) {
@@ -151,9 +358,15 @@ function tryReply(userId, content, guildId) {
   const now = Date.now();
   if (now - (lastReply.get(userId) || 0) < REPLY_COOLDOWN_MS) return null;
 
+  const dynamic = tryTimeReply(text);
+  if (dynamic) {
+    lastReply.set(userId, now);
+    return dynamic;
+  }
+
   for (const rule of RULES) {
     if (rule.re.test(text)) {
-      const reply = rule.replies[Math.floor(Math.random() * rule.replies.length)];
+      const reply = pick(rule.replies);
       lastReply.set(userId, now);
       return reply;
     }
@@ -161,12 +374,11 @@ function tryReply(userId, content, guildId) {
   return null;
 }
 
-/** Daftar pola yang dikenal (buat /autoreply info & test) */
+/** Daftar pola yang dikenal (buat /autoreply list) */
 function listPatterns() {
-  return RULES.map((r) => ({
-    // contoh trigger yang bakal ke-match
-    sample: r.re.source.replace(/\\b|\?|\(|\)|\*|\+/g, ' ').split(/\s*\|\s*/)[0].trim()
-  }));
+  const timeSamples = TIME_RULES.map((r) => r.sample);
+  const staticSamples = RULES.map((r) => r.sample);
+  return [...timeSamples, ...staticSamples].map((s) => ({ sample: s }));
 }
 
-module.exports = { tryReply, isEnabled, setEnabled, listPatterns, REPLY_COOLDOWN_MS };
+module.exports = { tryReply, isEnabled, setEnabled, listPatterns, tryTimeReply, REPLY_COOLDOWN_MS };

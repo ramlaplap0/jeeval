@@ -132,4 +132,51 @@ assert.strictEqual(autoreply.tryReply('userF', 'halo', 'g2'), null, 'guild disab
 assert.ok(autoreply.tryReply('userG', 'halo', 'g2') === null);
 console.log('✓ autoreply: pola, cooldown, dan toggle per-guild bener');
 
+// ── 9. Tanya jam/hari/bulan (non-AI, dinamis) ───────────────
+// waktu harusnya real dari Intl zona config — cek format & angka valid
+const rJam = autoreply.tryReply('userH', 'jam berapa sekarang', 'g1');
+assert.ok(rJam && /\d{1,2}:\d{2}/.test(rJam), 'jam harus format HH:MM: ' + rJam);
+const rHari = autoreply.tryReply('userI', 'hari apa', 'g1');
+assert.ok(rHari && /Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu/.test(rHari), 'hari harus nama hari ID: ' + rHari);
+const rBulan = autoreply.tryReply('userJ', 'bulan apa', 'g1');
+assert.ok(rBulan && /Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember/.test(rBulan), 'bulan harus nama bulan ID: ' + rBulan);
+const rTgl = autoreply.tryReply('userK', 'tanggal berapa', 'g1');
+assert.ok(rTgl && /\d{1,2} \w+ \d{4}/.test(rTgl), 'tanggal harus "d bulan yyyy": ' + rTgl);
+// kombinasi dua pertanyaan dalam satu pesan
+const rKomb = autoreply.tryReply('userL', 'jam berapa sekarang dan hari apa', 'g1');
+assert.ok(rKomb && /\d{1,2}:\d{2}/.test(rKomb) && /Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu/.test(rKomb), 'kombinasi harus berisi jam DAN hari: ' + rKomb);
+// bukan pertanyaan waktu → null
+assert.strictEqual(autoreply.tryReply('userM', 'jam tangan gue rusak', 'g1'), null, 'bukan tanya jam → diam');
+assert.strictEqual(autoreply.tryReply('userN', 'guys hari libur mau ke mana', 'g1'), null, 'bukan tanya hari → diam');
+console.log('✓ autoreply: tanya jam/hari/bulan/tanggal dinamis bener');
+
+// ── 10. Variasi reply baru (pola tambahan) ──────────────────
+const rGapapa = autoreply.tryReply('userO', 'gapapa', 'g1');
+assert.ok(rGapapa && rGapapa.length > 3, '"gapapa" harus dibales: ' + rGapapa);
+const rGalau = autoreply.tryReply('userP', 'gue galau banget', 'g1');
+assert.ok(rGalau && /cerita|temenin|sabar/i.test(rGalau), 'galau harus dibales empati: ' + rGalau);
+const rMakan = autoreply.tryReply('userQ', 'udah makan belum', 'g1');
+assert.ok(rMakan && /makan/i.test(rMakan), '"udah makan" harus dibales: ' + rMakan);
+const rSiapa = autoreply.tryReply('userR', 'lo siapa?', 'g1');
+assert.ok(rSiapa && /Jeeval/i.test(rSiapa), '"lo siapa" harus intro diri: ' + rSiapa);
+const rBego = autoreply.tryReply('userS', 'lo bego', 'g1');
+assert.ok(rBego && /kasar|santuy|sombong/i.test(rBego), 'kata kasar harus dibales santuy: ' + rBego);
+const rBye = autoreply.tryReply('userT', 'bye all', 'g1');
+assert.ok(rBye && /bye|take care|jalan/i.test(rBye), 'bye harus dibales: ' + rBye);
+const rSad = autoreply.tryReply('userU', 'gue sad banget', 'g1');
+assert.ok(rSad && /peluk|cerita|temenin|sedih/i.test(rSad), 'sad harus dibales empati: ' + rSad);
+// total pola harus 31 (5 waktu + 26 statis)
+assert.strictEqual(autoreply.listPatterns().length, 31, 'total pola harus 31');
+console.log('✓ autoreply: variasi baru (gapapa, galau, makan, intro, dll) bener');
+
+// ── 11. Spotify resolver (link parse, tanpa network) ────────
+const spotify = require('../src/music/spotify');
+assert.ok(spotify.parseLink('https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b'), 'link track harus keparsing');
+assert.ok(spotify.parseLink('https://open.spotify.com/playlist/37i9dQZEVXbObFQZ3JLcXt'), 'link playlist harus keparsing');
+assert.ok(spotify.parseLink('spotify:album:3sL9Myf7JF1k9TbrXE46ou'), 'URI album harus keparsing');
+assert.strictEqual(spotify.parseLink('https://youtube.com/watch?v=abc123'), null, 'link YouTube bukan Spotify');
+assert.strictEqual(spotify.parseLink('cari lagu monokrom'), null, 'keyword bukan Spotify');
+assert.strictEqual(spotify.parseLink(''), null, 'string kosong bukan Spotify');
+console.log('✓ spotify: parsing link track/album/playlist bener');
+
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');
