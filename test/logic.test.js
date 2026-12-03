@@ -222,4 +222,47 @@ assert.strictEqual(typeof music.moveSong, 'function', 'music.moveSong harus ada'
 assert.strictEqual(typeof music.removeAt, 'function', 'music.removeAt harus ada');
 console.log('✓ music: API v2 (moveSong) lengkap');
 
+// ── 14. INTENT DATASET v3 (frasa eksplisit → label intent) ────
+// persis konsep "Halo → Greeting": tiap varian sapaan harus kejawab
+let uq = 0;
+const q = (s) => autoreply.tryReply('u' + (uq++), s, 'g1');
+const greetings = ['halo', 'Hello', 'helo', 'Hai', 'haii', 'Aloo', 'alow', 'Pagi', 'Selamat pagi', 'slamat malam', 'assalamualaikum', 'woy', 'yosh', 'good morning', 'sup', 'p'];
+for (const g of greetings) {
+  const reply = q(g);
+  assert.ok(reply, `sapaan "${g}" harus dibales: ` + reply);
+}
+// frasa varian lain per intent
+assert.ok(q('how are you'), 'kabar EN harus dibales');
+assert.ok(q('capek banget'), 'capek harus dibales');
+assert.ok(q('ngantuk nih'), 'ngantuk harus dibales');
+assert.ok(q('pusing'), 'pusing harus dibales');
+assert.ok(q('mumet'), 'pusing (sinonim) harus dibales');
+assert.ok(q('males banget'), 'mager/males harus dibales');
+assert.ok(q('lpr'), 'laper (singkatan) harus dibales');
+assert.ok(q('thank you'), 'makasih EN harus dibales');
+assert.ok(q('see you'), 'farewell harus dibales');
+assert.ok(q('goodnight'), 'goodnight nempel harus dibales');
+assert.ok(q('luv u'), 'sayang harus dibales');
+assert.ok(q('masih single'), 'pacar/jomblo harus dibales');
+assert.ok(q('letsgo'), 'gas harus dibales');
+assert.ok(q('hahahaha'), 'tawa harus dibales');
+assert.ok(q('wlah'), 'tawa (varian) harus dibales');
+// longest-match: "selamat malam" harus menang atas "malam" (sama intent greeting — ok), 
+// tapi "udah makan belum" harus menang atas "makan"-umum → tetep intent udah-makan
+const rMkn = q('udah makan belum');
+assert.ok(rMkn && /udah|belom|belum|makan bareng|teratur/i.test(rMkn), 'udah makan harus dibales seputar makan: ' + rMkn);
+// contains-mode: "bego" di tengah kalimat tetep kejawab (insult)
+const rIns = q('dasar lo bego banget sih');
+assert.ok(rIns && /kasar|santuy|sombong|ikhlas|bego|cuma santuy/i.test(rIns), 'insult contains harus kejawab: ' + rIns);
+// prefix-mode nggak nyampur: "halogen lampu gue rusak" jangan dibales greeting
+assert.strictEqual(q('halogen lampu gue rusak'), null, 'prefix boundary: halogen ≠ halo');
+assert.strictEqual(q('sorenya capek banget di jalan'), null, 'prefix boundary: sorenya ≠ sore');
+// pesan serius → null
+assert.strictEqual(q('cara install arch linux di virtualbox'), null, 'pesan serius harus diem');
+// stats dataset
+const stats = autoreply.intentStats();
+assert.ok(stats.totalPhrases >= 300, 'dataset minimal 300 frasa: ' + stats.totalPhrases);
+assert.ok(stats.totalIntents >= 35, 'dataset minimal 35 intent: ' + stats.totalIntents);
+console.log(`✓ autoreply: INTENT DATASET (${stats.totalPhrases} frasa, ${stats.totalIntents} intent) bener`);
+
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');

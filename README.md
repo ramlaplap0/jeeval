@@ -163,7 +163,7 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 | `gue galau` / `rindu` / `capek` / `bosan` / `udah makan?` / `lo siapa?` / `bye` / `happy birthday` / `love you` | variasi jawaban gaul random |
 | `halo` / `p` / `wkwkwk` / `gue sad` / `gas!` | dibales variasi jawaban gaul random |
 
-- Tiap pola punya beberapa variasi jawaban (total **40+ pola**) — diambil random biar nggak monoton
+- **Intent dataset eksplisit**: 370+ frasa dipetakan ke **38 intent** (`halo → greeting`, `aloo → greeting`, `how are you → kabar`, `lpr → laper`, dst — persis kayak dataset NLU kecil-kecilan) — diambil random biar nggak monoton
 - **Intent recognition baru**: sapaan dibales sesuai jam sekarang (pagi/siang/sore/malam), hitungan sederhana dijawab langsung (`12*8=` → `96 bestie`), `umur lo` → uptime bot real, plus pola baru: mager, laper, punya pacar?, server sepi, semangat, maaf, good night, anjay, dan lainnya
 - Tanya jam/hari/bulan/tanggal = jawaban dinamis beneran dari jam server (bukan teks mati), zona bisa diatur via env `TIMEZONE` (default `Asia/Jakarta`)
 - Cooldown 4 detik per user + **nggak nge-hijack** pertanyaan serius (kalau lo nanya hal beneran, bot nggak nge-reply norak)

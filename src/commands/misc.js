@@ -126,7 +126,7 @@ const help = {
         { name: '🎵 Music', value: '`/play` `/skip` `/stop` `/pause` `/resume`\n`/queue` `/nowplaying` `/volume` `/shuffle`\n`/remove` `/move` `/lyrics` — puter lagu dari YouTube/Spotify, liat progress bar, geser antrian, cari lirik', inline: false },
         { name: '⚡ Leveling', value: '`/rank` — rank card lo\n`/leaderboard` — top 10 member\n*(XP otomatis tiap chat)*', inline: false },
         { name: '👋 Welcome', value: '`/setwelcome` — atur pesan & auto-role\n`/testwelcome` — tes tampilannya', inline: false },
-        { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(bales "halo", "lagi apa", "di mana mana" dst — instan, non-AI)*', inline: false },
+        { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(370+ frasa → 38 intent: halo→greeting, lpr→laper, dst — instan, non-AI)*', inline: false },
         { name: '🏓 Util', value: '`/ping` — cek latency\n`/help` — menu ini', inline: false }
       )
       .setFooter({ text: `jeeval v${config.BOT_VERSION} • Made with 💜 buat lo bestie` })
@@ -151,14 +151,26 @@ const autoreplyCmd = {
     const action = interaction.options.getString('action', true);
     const autoreply = require('../autoreply');
     if (action === 'list') {
-      const patterns = autoreply.listPatterns();
+      const stats = autoreply.intentStats();
+      // kelompokin frasa per-intent (contoh maks 8 per intent biar ringkas)
+      const byIntent = new Map();
+      for (const p of autoreply.listPatterns()) {
+        if (!byIntent.has(p.intent)) byIntent.set(p.intent, []);
+        byIntent.get(p.intent).push(p.sample);
+      }
+      const lines = [];
+      for (const [intent, phrases] of byIntent) {
+        const shown = phrases.slice(0, 8).map((p) => `\`${p}\``).join(' ');
+        const extra = phrases.length > 8 ? ` +${phrases.length - 8} lagi` : '';
+        lines.push(`**${intent}** — ${shown}${extra}`);
+      }
       return interaction.reply({
         embeds: [{
           color: 0x8b5cf6,
-          title: '🎈 Auto-reply — pola yang dikenali',
-          description: patterns.map((p) => `• \`${p.sample}\``).join('\n') +
-            '\n\nSemua dibales **instan & gratis** (hardcode, nggak lewat AI). ' +
-            'Nyala default tiap server; matiin pake `/autoreply off`.'
+          title: '🎈 Auto-reply — intent yang dikenali',
+          description: `Bot ngerti **${stats.totalPhrases} frasa** dalam **${stats.totalIntents} intent** — tiap frasa dipetakin kayak \`halo → greeting\`.\n\n` +
+            lines.join('\n').slice(0, 3800) +
+            '\n\nPlus intent dinamis: hitungan (`12*8=?`), tanya waktu (`jam berapa`), sapaan sesuai jam server. Semua dibales **instan & gratis** (hardcode, nggak lewat AI). Nyala default; matiin pake `/autoreply off`.'
         }],
         ephemeral: true
       });
