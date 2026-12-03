@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Command handler: load semua slash command dari folder commands
+ * jeeval • Command handler: load semua slash command dari folder commands
  */
 const fs = require('fs');
 const path = require('path');

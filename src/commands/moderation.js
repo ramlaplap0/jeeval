@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Slash commands Moderasi
+ * jeeval • Slash commands Moderasi
  * kick, ban, unban, timeout, warn, warnings, clearwarns, purge, modlog, antispam
  */
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, ChannelType } = require('discord.js');

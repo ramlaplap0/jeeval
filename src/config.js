@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Konfigurasi global bot
+ * jeeval • Konfigurasi global bot
  * Semua nilai bisa diatur lewat file .env (copy dari .env.example)
  */
 require('dotenv').config();

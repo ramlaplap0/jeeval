@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Modul Welcome
+ * jeeval • Modul Welcome
  * Pesan sambutan keren + auto-role buat member baru
  */
 const { EmbedBuilder } = require('discord.js');
@@ -55,7 +55,7 @@ function welcomeEmbed(member, customText) {
       { name: '🎭 Account dibuat', value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
       { name: '👥 Total member', value: `${member.guild.memberCount}`, inline: true }
     )
-    .setFooter({ text: 'Jeeval AI • AI Premium Serbabisa' })
+    .setFooter({ text: 'jeeval • Premium Serbabisa' })
     .setTimestamp();
   return embed;
 }
@@ -68,7 +68,7 @@ async function applyAutoRole(member) {
   if (!role || !member.guild.members.me?.permissions?.has('ManageRoles')) return false;
   if (role.position >= (member.guild.members.me.roles.highest?.position ?? 0)) return false;
   try {
-    await member.roles.add(role, 'Jeeval AI auto-role welcome');
+    await member.roles.add(role, 'jeeval auto-role welcome');
     return true;
   } catch {
     return false;

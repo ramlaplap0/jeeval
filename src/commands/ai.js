@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Slash commands kategori AI (ask, translate, resetmemory)
+ * jeeval • Slash commands kategori AI (ask, translate, resetmemory)
  */
 const { SlashCommandBuilder } = require('discord.js');
 const ai = require('../ai');
@@ -9,7 +9,7 @@ const { langName, LANG_NAMES } = require('../prompts');
 const ask = {
   data: new SlashCommandBuilder()
     .setName('ask')
-    .setDescription('Tanya Jeeval AI apa aja — gue jawab gaya gaul 💜')
+    .setDescription('Tanya jeeval apa aja — gue jawab gaya gaul 💜')
     .addStringOption((o) =>
       o.setName('prompt').setDescription('Pertanyaan lo bestie').setRequired(true).setMaxLength(1500)
     ),
@@ -25,7 +25,7 @@ const ask = {
       });
       regenMap.set(sent.id, { userId: interaction.user.id, question: prompt });
     } catch (err) {
-      await interaction.editReply({ content: `💀 Gagal nanya ke AI: \`${err.message.slice(0, 150)}\` — coba lagi bentar ya bestie.` });
+      await interaction.editReply({ content: `💀 Gagal jawab: \`${err.message.slice(0, 150)}\` — coba lagi bentar ya bestie.` });
     }
   }
 };
@@ -60,7 +60,7 @@ const translateCmd = {
           color: 0x38bdf8,
           title: `🌍 Terjemahan → ${result.targetName}`,
           description: `**Hasil:**\n${result.text.slice(0, 2000)}`,
-          footer: { text: `Jeeval AI • sumber: ${result.sourceName}` },
+          footer: { text: `jeeval • sumber: ${result.sourceName}` },
           timestamp: new Date().toISOString()
         }]
       });
@@ -73,7 +73,7 @@ const translateCmd = {
 const resetMemory = {
   data: new SlashCommandBuilder()
     .setName('resetmemory')
-    .setDescription('Hapus ingatan chat lo dengan Jeeval AI (memori perlima baru) 🧹'),
+    .setDescription('Hapus ingatan chat lo dengan jeeval (memori perlima baru) 🧹'),
   async execute(interaction) {
     ai.resetHistory(interaction.user.id);
     await interaction.reply({

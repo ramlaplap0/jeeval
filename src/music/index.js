@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Modul Music
+ * jeeval • Modul Music
  * Play YouTube video & playlist (play-dl), queue, skip, stop, pause, resume, volume, np
  * Termux-friendly: opusscript (pure JS) + stream webm/opus langsung, TANPA ffmpeg
  */

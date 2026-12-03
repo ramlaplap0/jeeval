@@ -1,7 +1,7 @@
 {
   "name": "jeeval-discord-bot",
   "version": "1.0.0",
-  "description": "Jeeval AI - Bot Discord AI premium, gaul, bilingual (ID/EN), serba bisa: AI chat, translate, moderasi, music, leveling. Termux-ready!",
+  "description": "jeeval - Bot Discord premium, gaul, bilingual (ID/EN), serba bisa: AI chat, translate, moderasi, music, leveling. Termux-ready!",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

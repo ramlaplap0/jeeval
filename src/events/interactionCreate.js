@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Event: interactionCreate (slash commands + tombol regenerate)
+ * jeeval • Event: interactionCreate (slash commands + tombol regenerate)
  */
 const { Events } = require('discord.js');
 const { loadCommands } = require('../handler');

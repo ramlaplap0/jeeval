@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Modul AI utama: chat gaul + memori per user + translate
+ * jeeval • Modul AI utama: chat gaul + memori per user + translate
  */
 const config = require('../config');
 const { openrouterChat } = require('../openrouter');
@@ -40,7 +40,7 @@ function fit(text, max = 1900) {
   return t;
 }
 
-// ── CHAT: tanya Jeeval AI ──────────────────────────────────────────
+// ── CHAT: tanya jeeval ──────────────────────────────────────────
 async function chat(userId, userMsg) {
   const messages = buildChatMessages({
     systemPrompt: personaPrompt(),

@@ -1,6 +1,6 @@
 /**
  * ╔═══════════════════════════════════════════════════════════════╗
- * ║  Jeeval AI — Bot Discord AI Premium • Gaul • Bilingual • Serbabisa ║
+ * ║  jeeval — Bot Discord Premium • Gaul • Bilingual • Serbabisa ║
  * ║  jalan di mana aja (Termux-friendly, zero native module)       ║
  * ╚═══════════════════════════════════════════════════════════════╝
  */

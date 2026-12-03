@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Event: ready — daftarin slash commands + background jobs
+ * jeeval • Event: ready — daftarin slash commands + background jobs
  */
 const { Events, REST, Routes, ActivityType } = require('discord.js');
 const { loadCommands } = require('../handler');
@@ -11,7 +11,7 @@ module.exports = {
   name: Events.ClientReady,
   once: true,
   async execute(client) {
-    console.log(`\n🚀 Jeeval AI online sebagai ${client.user.tag} — ${client.guilds.cache.size} server\n`);
+    console.log(`\n🚀 jeeval online sebagai ${client.user.tag} — ${client.guilds.cache.size} server\n`);
 
     // Daftarin slash commands (global — bisa nyampe semua server dalam ~1 jam)
     try {

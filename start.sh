@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ══════════════════════════════════════════════════════════
-#  Jeeval AI • Starter — jalanin bot (Termux / Linux / macOS)
+#  jeeval • Starter — jalanin bot (Termux / Linux / macOS)
 #  Cara pakai:  bash start.sh
 # ══════════════════════════════════════════════════════════
 set -e
 
-echo -e "\033[1;35m🚀 Jeeval AI booting…\033[0m"
+echo -e "\033[1;35m🚀 jeeval booting…\033[0m"
 
 # Cek .env ada & token udah diisi
 if [ ! -f .env ]; then

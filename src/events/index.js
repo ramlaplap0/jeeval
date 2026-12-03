@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Registrasi semua event handlers
+ * jeeval • Registrasi semua event handlers
  */
 const fs = require('fs');
 const path = require('path');

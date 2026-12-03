@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Event: messageCreate
+ * jeeval • Event: messageCreate
  * - Trigger AI lewat prefix (ai!), mention, DM
  * - Anti-spam otomatis (setting per-guild, via /antispam)
  * - XP leveling otomatis
@@ -91,12 +91,12 @@ module.exports = {
           await message.delete();
           const member = message.member;
           if (member?.moderatable) {
-            await member.timeout(as.timeoutSec * 1000, 'Jeeval AI anti-spam otomatis');
+            await member.timeout(as.timeoutSec * 1000, 'jeeval anti-spam otomatis');
           }
           await moderation.logAction(message.guild, {
             action: 'ANTISPAM',
             target: `${message.author.tag} (${message.author.id})`,
-            moderator: 'Jeeval AI otomatis',
+            moderator: 'jeeval otomatis',
             reason: track.mentionSpam ? `Mention massal (${mentions}x)` : `Spam ${track.hits} pesan / ${as.windowSec}s`
           });
           message.channel

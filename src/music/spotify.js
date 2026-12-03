@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Spotify resolver (TANPA API key, TANPA dependency baru)
+ * jeeval • Spotify resolver (TANPA API key, TANPA dependency baru)
  * Ambil metadata track/album/playlist dari open.spotify.com/embed (server-side JSON).
  * Hasilnya dipakai /play buat nge-search padanan lagunya di YouTube (Spotify nggak bisa
  * di-stream langsung dari bot — kebijakan Spotify), jadi lagunya tetep muter via YouTube.

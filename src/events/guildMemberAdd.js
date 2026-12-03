@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Event: guildMemberAdd (welcome + auto-role)
+ * jeeval • Event: guildMemberAdd (welcome + auto-role)
  */
 const { Events } = require('discord.js');
 const welcome = require('../welcome');

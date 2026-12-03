@@ -1,11 +1,11 @@
 /**
- * Jeeval AI • Embed builder & util visual
+ * jeeval • Embed builder & util visual
  * Semua tampilan bot konsisten pake helper di sini biar keliatan premium.
  */
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 const BRAND = {
-  name: 'Jeeval AI',
+  name: 'jeeval',
   color: {
     primary: 0x8b5cf6, // ungu premium
     success: 0x22c55e,
@@ -42,12 +42,12 @@ function info(title, description) {
 /** Banner pas bot baru nyala (dipake pas pertama kali ready) */
 function startupBanner(client, totalServers) {
   return base(BRAND.color.primary)
-    .setTitle('🚀 Jeeval AI udah online bestie!')
-    .setDescription('Bot AI premium yang gaul, bilingual, dan serbabisa. Gaskeun ngajak ngobrol!')
+    .setTitle('🚀 jeeval udah online bestie!')
+    .setDescription('Temen ngobrol yang gaul, bilingual, dan serbabisa. Gaskeun ngajak ngobrol!')
     .addFields(
-      { name: '👩‍💻 Bot', value: `${client.user.tag}`, inline: true },
+      { name: '👩‍💻 Akun', value: `${client.user.tag}`, inline: true },
       { name: '🌐 Server', value: `${totalServers}`, inline: true },
-      { name: '⚡ Prefix AI', value: '`ai!` • mention • DM • slash', inline: true }
+      { name: '⚡ Prefix', value: '`ai!` • mention • DM • slash', inline: true }
     );
 }
 

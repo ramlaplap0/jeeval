@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Modul Leveling
+ * jeeval • Modul Leveling
  * XP otomatis tiap chat + rank card + leaderboard + auto role reward
  */
 const { EmbedBuilder } = require('discord.js');
@@ -81,7 +81,7 @@ function rankCard(member, prog) {
       { name: `📊 Progress ke level ${level + 1}`, value: `\`${bar}\` ${Math.round(prog.pct * 100)}%\n${inLevel}/${need} XP`, inline: false },
       { name: '🎯 XP buat level berikutnya', value: `${Math.max(nextLevelBase - xp, 0)} XP lagi, gaskeun!`, inline: false }
     )
-    .setFooter({ text: 'Jeeval AI • AI Premium Serbabisa' })
+    .setFooter({ text: 'jeeval • Premium Serbabisa' })
     .setTimestamp();
   return embed;
 }

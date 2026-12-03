@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Modul Moderasi
+ * jeeval • Modul Moderasi
  * Kick, ban (permanen/temporer), unban, timeout, warn, purge + anti-spam otomatis + mod-log
  */
 const config = require('../config');
@@ -95,11 +95,11 @@ async function checkTempBans(client) {
       const guild = client.guilds.cache.get(guildId);
       if (!guild) continue; // bot kekick dari server → biarkan entry kehapus juga
       try {
-        await guild.bans.remove(b.userId, `Jeeval AI: tempban selesai (di-ban oleh ${b.by})`);
+        await guild.bans.remove(b.userId, `jeeval: tempban selesai (di-ban oleh ${b.by})`);
         await logAction(guild, {
           action: 'UNBAN',
           target: `${b.tag} (${b.userId})`,
-          moderator: 'Jeeval AI otomatis',
+          moderator: 'jeeval otomatis',
           reason: `Tempban berakhir (semula: ${b.reason})`
         });
       } catch (err) {

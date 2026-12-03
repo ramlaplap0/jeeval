@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Slash commands Music
+ * jeeval • Slash commands Music
  * play, pause, resume, skip, stop, queue, nowplaying, volume, shuffle, remove
  */
 const { SlashCommandBuilder } = require('discord.js');

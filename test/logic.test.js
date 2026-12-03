@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Unit test logika murni (tanpa koneksi Discord)
+ * jeeval • Unit test logika murni (tanpa koneksi Discord)
  * Run: node test/logic.test.js
  */
 const assert = require('assert');

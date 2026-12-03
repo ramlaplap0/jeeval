@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Slash commands Misc: rank, leaderboard, welcome, help, ping, setwelcome
+ * jeeval • Slash commands Misc: rank, leaderboard, welcome, help, ping, setwelcome
  */
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, ChannelType } = require('discord.js');
 const leveling = require('../leveling');
@@ -36,7 +36,7 @@ const leaderboardCmd = {
         color: 0xf59e0b,
         title: '🏆 Leaderboard Server',
         description: lines.join('\n').slice(0, 3800),
-        footer: { text: 'Jeeval AI • AI Premium Serbabisa' },
+        footer: { text: 'jeeval • Premium Serbabisa' },
         timestamp: new Date().toISOString()
       }]
     });
@@ -68,7 +68,7 @@ const setwelcome = {
 
     const lines = [
       `👋 Welcome ke **${channel}** — ${enable ? '**NYALA**' : '**MATI**'}`,
-      message ? `📝 Pesan custom: "${message.replace(/{user}/g, '@user').replace(/{server}/g, 'server').replace(/{memberCount}/g, 'jumlah')}"` : '📝 Pesan: default gaul ala Jeeval AI',
+      message ? `📝 Pesan custom: "${message.replace(/{user}/g, '@user').replace(/{server}/g, 'server').replace(/{memberCount}/g, 'jumlah')}"` : '📝 Pesan: default gaul ala jeeval',
       role ? `🎭 Auto-role: ${role}` : '🎭 Auto-role: nggak diset'
     ];
     await interaction.reply({ embeds: [{ color: 0x22c55e, title: '✅ Setting Welcome Disimpan', description: lines.join('\n') }] });
@@ -108,20 +108,20 @@ const ping = {
 const help = {
   data: new SlashCommandBuilder()
     .setName('help')
-    .setDescription('Semua fitur Jeeval AI 📖'),
+    .setDescription('Semua fitur jeeval 📖'),
   async execute(interaction) {
     const embed = new EmbedBuilder()
       .setColor(0x8b5cf6)
-      .setTitle('📖 Jeeval AI — AI Premium Serbabisa')
+      .setTitle('📖 jeeval — Premium Serbabisa')
       .setDescription(
-        'Bot AI Discord premium: gaul, bilingual (ID/EN), serba bisa. Manggil AI-nya gampang banget:\n' +
+        'Teman ngobrol Discord premium: gaul, bilingual (ID/EN), serba bisa. Manggil gue gampang banget:\n' +
         '• **Slash command:** `/ask`, `/translate`\n' +
         '• **Prefix chat:** ketik `ai! pertanyaan lo`\n' +
         '• **Mention:** tag `' + interaction.client.user.username + ' pertanyaan lo`\n' +
         '• **DM:** chat langsung ke gue (private)\n\n'
       )
       .addFields(
-        { name: '🤖 AI', value: '`/ask` — tanya apa aja\n`/translate` — terjemahin bahasa apa aja\n`/resetmemory` — hapus ingatan chat', inline: false },
+        { name: '💬 Ngobrol', value: '`/ask` — tanya apa aja\n`/translate` — terjemahin bahasa apa aja\n`/resetmemory` — hapus ingatan chat', inline: false },
         { name: '🔨 Moderasi', value: '`/kick` `/ban` `/unban` `/timeout`\n`/warn` `/warnings` `/clearwarns` `/purge`\n`/antispam` `/modlog` — auto-log semua aksi', inline: false },
         { name: '🎵 Music', value: '`/play` `/skip` `/stop` `/pause` `/resume`\n`/queue` `/nowplaying` `/volume` `/shuffle` `/remove`', inline: false },
         { name: '⚡ Leveling', value: '`/rank` — rank card lo\n`/leaderboard` — top 10 member\n*(XP otomatis tiap chat)*', inline: false },
@@ -129,7 +129,7 @@ const help = {
         { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(bales "halo", "lagi apa", "di mana mana" dst — instan, non-AI)*', inline: false },
         { name: '🏓 Util', value: '`/ping` — cek latency\n`/help` — menu ini', inline: false }
       )
-      .setFooter({ text: `Jeeval AI v${config.BOT_VERSION} • Made with 💜 buat lo bestie` })
+      .setFooter({ text: `jeeval v${config.BOT_VERSION} • Made with 💜 buat lo bestie` })
       .setTimestamp();
     await interaction.reply({ embeds: [embed] });
   }

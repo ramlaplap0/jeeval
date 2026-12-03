@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Penyimpanan data JSON dengan cache in-memory + flush debounced
+ * jeeval • Penyimpanan data JSON dengan cache in-memory + flush debounced
  * (hemat I/O flash storage — penting buat jalan di Termux/HP)
  */
 const fs = require('fs');

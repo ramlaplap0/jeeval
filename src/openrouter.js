@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Helper manggil OpenRouter API (tanpa SDK, fetch native Node 18+)
+ * jeeval • Helper manggil OpenRouter API (tanpa SDK, fetch native Node 18+)
  * Support fallback model otomatis kalau model utama error/rate-limit.
  */
 const config = require('./config');
@@ -47,7 +47,7 @@ async function callModel(model, messages, opts) {
         'Authorization': `Bearer ${config.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://github.com/jeeval-bot',
-        'X-Title': 'Jeeval AI Discord Bot'
+        'X-Title': 'jeeval Discord Bot'
       },
       body: JSON.stringify({
         model,

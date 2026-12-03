@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Auto-reply gaul hardcode — 100% TANPA AI
+ * jeeval • Auto-reply gaul hardcode — 100% TANPA AI
  * Respon pesan-pesan khas obrolan santuy (sapaan, "lagi apa", "di mana mana", tanya jam/hari/bulan, dll)
  * Dipasang SEBELUM trigger AI di messageCreate, jadi jawaban instan & gratis (nggak makan credit OpenRouter).
  * Tanya jam/hari/bulan/tanggal = jawaban DINAMIS dari jam server (Intl + zona waktu config, bukan AI).
@@ -249,9 +249,9 @@ const RULES = [
     re: /^(lo\s*siapa|lu\s*siapa|loe\s*siapa|kamu\s*siapa|km\s*siapa)\b/i,
     sample: 'lo siapa?',
     replies: [
-      'gue Jeeval AI bestie, bot paling santuy se-Discord',
-      'gue Jeeval AI, asisten serba bisa lo semua',
-      'Jeeval AI namanya bestie, seneng bisa nemenin'
+      'gue jeeval bestie, paling santuy se-Discord',
+      'gue jeeval, temen ngobrol lo semua',
+      'jeeval namanya bestie, seneng bisa nemenin'
     ]
   },
   {

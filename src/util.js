@@ -1,5 +1,5 @@
 /**
- * Jeeval AI • Util umum (parse durasi, format bytes, dll)
+ * jeeval • Util umum (parse durasi, format bytes, dll)
  */
 
 /** "10m", "1h30m", "2d", "45s" → milidetik. return 0 kalau invalid. */

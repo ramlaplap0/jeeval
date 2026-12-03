@@ -1,4 +1,4 @@
-# 🚀 Jeeval AI — Bot Discord AI Premium, Gaul & Serbabisa
+# 🚀 jeeval — Bot Discord Premium, Gaul & Serbabisa
 
 > Bot Discord dengan AI OpenRouter yang ngomong **full gaul ala Jaksel** 🗿, bilingual (Indonesia ⇄ Inggris), serba bisa: AI chat, translate, moderasi lengkap, music YouTube, leveling XP — dan **jalan mulus di Termux (HP Android)** lo!
 
@@ -81,7 +81,7 @@ Script ini otomatis: cek Node.js → `npm install` → bikin file `.env` → cek
 ## 3. 🤖 Setting Bot di Discord Developer Portal
 
 ### 3a — Bikin aplikasi & ambil token
-1. Buka [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → kasih nama (misal `Jeeval AI`) → **Create**.
+1. Buka [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → kasih nama (misal `jeeval`) → **Create**.
 2. Tab **Bot** → scroll ke bawah → klik **Reset Token** → copy token. ⚠️ **Token = kunci rumah lo. Jangan pernah dibagi-bagi.**
 3. Di tab **Bot** juga, aktifin **PRIILEGED GATEWAY INTENTS**:
    - ✅ **SERVER MEMBERS INTENT** (buat fitur welcome)
@@ -126,7 +126,7 @@ bash start.sh
 
 Kalau berhasil, muncul:
 ```
-🚀 Jeeval AI online sebagai Jeeval AI#1234 — 1 server
+🚀 jeeval online sebagai jeeval#1234 — 1 server
 ✅ 29 slash commands terdaftar ke Discord
 ```
 
@@ -142,7 +142,7 @@ Tes di Discord: ketik `ai! halo bestie, apa kabar?` — bot bakal bales gaya gau
 |---|---|
 | **Slash command** | `/ask` + prompt: `bikinin resep indomie pake AI` |
 | **Prefix chat** | `ai! gimana cara bikin bot discord?` |
-| **Mention** | `@Jeeval AI rekomendasiin lagu buat males kerja` |
+| **Mention** | `@jeeval rekomendasiin lagu buat males kerja` |
 | **DM (private)** | DM langsung ke bot: `bestie, gue lagi galau banget 😭` |
 
 **Fitur AI:**

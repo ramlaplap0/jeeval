@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ══════════════════════════════════════════════════════════
-#  Jeeval AI • Installer Termux (Android)
+#  jeeval • Installer Termux (Android)
 #  Cara pakai:  bash install-termux.sh
 # ══════════════════════════════════════════════════════════
 set -e
@@ -9,7 +9,7 @@ BOLD="\033[1m"; PURPLE="\033[0;35m"; GREEN="\033[0;32m"; RED="\033[0;31m"; RESET
 line() { echo -e "${PURPLE}${BOLD}$1${RESET}"; }
 
 line "╔══════════════════════════════════╗"
-line "║   🚀 Jeeval AI Installer — Termux   ║"
+line "║   🚀 jeeval Installer — Termux   ║"
 line "╚══════════════════════════════════╝"
 
 # ── 1. Cek Node.js ──────────────────────────────────────────
