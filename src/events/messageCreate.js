@@ -9,6 +9,7 @@ const config = require('../config');
 const ai = require('../ai');
 const moderation = require('../moderation');
 const leveling = require('../leveling');
+const autoreply = require('../autoreply');
 const { regenerateRow, splitText, regenMap } = require('../embeds');
 
 const cooldowns = new Map(); // userId → timestamp terakhir manggil AI
@@ -32,6 +33,17 @@ module.exports = {
   name: Events.MessageCreate,
   async execute(message, client) {
     if (message.author.bot) return;
+
+    // ── 0. Auto-reply gaul INSTANT (hardcode, tanpa AI, gratis) ──
+    // Pesan sapaan/obrolan santuy dibales instan; kalau cocok, nggak lanjut ke AI sama sekali.
+    const triggerAI = aiTrigger(message, client);
+    if (!triggerAI) {
+      const instant = autoreply.tryReply(message.author.id, message.content, message.guild?.id);
+      if (instant) {
+        message.reply(instant).catch(() => {});
+        return;
+      }
+    }
 
     // ── 1. Trigger AI (prefix / mention / DM) ─────────────
     const trigger = aiTrigger(message, client);

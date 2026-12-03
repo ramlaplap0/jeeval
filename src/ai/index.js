@@ -5,6 +5,7 @@ const config = require('../config');
 const { openrouterChat } = require('../openrouter');
 const { personaPrompt, buildChatMessages, translatorPrompt, langName, looksIndonesian } = require('../prompts');
 const { readJSON, writeJSON } = require('../store');
+const { sanitizeAIOutput } = require('../util');
 
 // ── Memori chat per user (riwayat maks N pasangan) ─────────────
 const HISTORY_FILE = 'ai_history.json';
@@ -46,7 +47,8 @@ async function chat(userId, userMsg) {
     history: getHistory(userId),
     userMsg
   });
-  const reply = await openrouterChat(messages, {});
+  const raw = await openrouterChat(messages, {});
+  const reply = sanitizeAIOutput(raw); // buang emoji & em-dash — output natural kayak chat manusia
   pushHistory(userId, userMsg, reply);
   return reply;
 }
@@ -74,7 +76,7 @@ async function translate(text, target, source = null) {
     { role: 'user', content: String(text) }
   ];
   const out = await openrouterChat(messages, { temperature: 0.3, maxTokens: 900 });
-  return { text: out, targetName, sourceName };
+  return { text: sanitizeAIOutput(out), targetName, sourceName };
 }
 
 /** Mode auto: kalau teks Indonesia → terjemah ke English; kalau bukan → ke Indonesian */

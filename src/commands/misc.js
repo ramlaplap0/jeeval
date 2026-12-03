@@ -126,6 +126,7 @@ const help = {
         { name: '🎵 Music', value: '`/play` `/skip` `/stop` `/pause` `/resume`\n`/queue` `/nowplaying` `/volume` `/shuffle` `/remove`', inline: false },
         { name: '⚡ Leveling', value: '`/rank` — rank card lo\n`/leaderboard` — top 10 member\n*(XP otomatis tiap chat)*', inline: false },
         { name: '👋 Welcome', value: '`/setwelcome` — atur pesan & auto-role\n`/testwelcome` — tes tampilannya', inline: false },
+        { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(bales "halo", "lagi apa", "di mana mana" dst — instan, non-AI)*', inline: false },
         { name: '🏓 Util', value: '`/ping` — cek latency\n`/help` — menu ini', inline: false }
       )
       .setFooter({ text: `Jeeval AI v${config.BOT_VERSION} • Made with 💜 buat lo bestie` })
@@ -134,4 +135,45 @@ const help = {
   }
 };
 
-module.exports = { rank, leaderboardCmd, setwelcome, testwelcome, ping, help };
+const autoreplyCmd = {
+  data: new SlashCommandBuilder()
+    .setName('autoreply')
+    .setDescription('Atur auto-reply gaul instan (non-AI) 🎈')
+    .addStringOption((o) =>
+      o.setName('action')
+        .setDescription('Aksi: on / off / list')
+        .addChoices({ name: 'on', value: 'on' }, { name: 'off', value: 'off' }, { name: 'list', value: 'list' })
+        .setRequired(true)
+    )
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDMPermission(false),
+  async execute(interaction) {
+    const action = interaction.options.getString('action', true);
+    const autoreply = require('../autoreply');
+    if (action === 'list') {
+      const patterns = autoreply.listPatterns();
+      return interaction.reply({
+        embeds: [{
+          color: 0x8b5cf6,
+          title: '🎈 Auto-reply — pola yang dikenali',
+          description: patterns.map((p) => `• \`${p.sample}\``).join('\n') +
+            '\n\nSemua dibales **instan & gratis** (hardcode, nggak lewat AI). ' +
+            'Nyala default tiap server; matiin pake `/autoreply off`.'
+        }],
+        ephemeral: true
+      });
+    }
+    const enabled = action === 'on';
+    autoreply.setEnabled(interaction.guild.id, enabled);
+    await interaction.reply({
+      embeds: [{
+        color: enabled ? 0x22c55e : 0x64748b,
+        description: enabled
+          ? '🎈 **Auto-reply NYALA** — sapaan & obrolan santuy ("halo", "lagi apa", "di mana mana", dst) dibales instan tanpa AI bestie!'
+          : '💤 Auto-reply dimatiin. Bot cuma ngelah kalau di-mention / pake `ai!`.'
+      }]
+    });
+  }
+};
+
+module.exports = { rank, leaderboardCmd, setwelcome, testwelcome, ping, help, autoreplyCmd };

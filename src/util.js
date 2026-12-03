@@ -32,4 +32,32 @@ function errEmbed(text) {
   return { embeds: [{ color: 0xef4444, description: `❌ **${text}**` }] };
 }
 
-module.exports = { parseDuration, fmtDuration, errEmbed };
+/**
+ * Bersihin output AI: buang emoji & em-dash biar teks natural kayak chat manusia.
+ * (prompt aja nggak cukup — model kadang tetep nyelipin, jadi ini jaring pengaman deterministik)
+ */
+function sanitizeAIOutput(text) {
+  let t = String(text || '');
+  // pisahin code block dulu — isinya JANGAN disentuh (kode murni)
+  const parts = t.split(/(```[\s\S]*?```)/);
+  for (let i = 0; i < parts.length; i++) {
+    if (/^```/.test(parts[i])) continue;
+    let p = parts[i];
+    // em-dash & varian → jeda natural (koma)
+    p = p.replace(/\u2014|\u2013/g, ', ');
+    // buang semua emoji & simbol dekoratif
+    p = p.replace(
+      /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu,
+      ''
+    );
+    // rapikan sisa buangan: koma ganda, spasi sebelum tanda baca, spasi ganda
+    p = p.replace(/\s*,\s*,\s*/g, ', ');
+    p = p.replace(/ +([,.!?;])/g, '$1');
+    p = p.replace(/\s{2,}/g, ' ');
+    parts[i] = p;
+  }
+  t = parts.join('');
+  return t.trim();
+}
+
+module.exports = { parseDuration, fmtDuration, errEmbed, sanitizeAIOutput };

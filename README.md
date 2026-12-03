@@ -10,6 +10,7 @@
 ║  🎵 Music YouTube (queue, volume, shuffle) ║
 ║  ⚡ Leveling XP + rank card + leaderboard   ║
 ║  👋 Welcome member baru + auto-role         ║
+║  🎈 Auto-reply gaul instan (non-AI)         ║
 ║  📱 100% jalan di Termux — tanpa ffmpeg!   ║
 ╚══════════════════════════════════════════╝
 ```
@@ -148,6 +149,21 @@ Tes di Discord: ketik `ai! halo bestie, apa kabar?` — bot bakal bales gaya gau
 - `/translate text: ... target: Japanese` — terjemahin ke 24+ bahasa, auto-detect
 - `/resetmemory` — hapus ingatan obrolan (bot inget konteks ±10 pasangan chat per user!)
 - Jawaban AI ada tombol **🔄 Regenerate** kalau jawabannya kurang nendang
+- Output AI **natural tanpa emoji & tanpa em-dash** — gaya chat manusia asli, bukan gaya bot AI
+
+### 🎈 Auto-reply gaul (instan, non-AI)
+Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & gratis):
+
+| Lo bilang | Bot bales (contoh) |
+|---|---|
+| `dimana mana hatiku senang` | `di mana mana juga hatiku senang banget bestie` |
+| `lagi apa` | `lagi sayang sayangnyaa` |
+| `kenapa` | `gapapa kokkk syngg!` |
+| `halo` / `p` / `wkwkwk` / `gue sad` / `gas!` | dibales variasi jawaban gaul random |
+
+- Tiap pola punya beberapa variasi jawaban — diambil random biar nggak monoton
+- Cooldown 4 detik per user + **nggak nge-hijack** pertanyaan serius (kalau lo nanya hal beneran, bot nggak nge-reply norak)
+- Kelola via `/autoreply action: on / off / list` (butuh izin Manage Server)
 
 ### 🔨 Moderasi
 | Command | Fungsi |

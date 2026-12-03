@@ -92,4 +92,44 @@ const joined = chunks.join(' ').replace(/\s+/g, ' ');
 assert.ok(joined.split(' ').filter(w => w === 'kata').length >= 499); // minim hilang kata
 console.log('✓ embeds: splitText benar');
 
+// ── 7. Sanitizer output AI (no emoji, no em-dash) ────────────
+const { sanitizeAIOutput } = require('../src/util');
+const dirty = 'Halo bestie 🔥 — gue baru aja ngerjain task — santuy aja 💜 ygy ✨';
+const clean = sanitizeAIOutput(dirty);
+assert.ok(!/[\u{1F000}-\u{1FAFF}]/u.test(clean), 'emoji harus kebuang: ' + clean);
+assert.ok(!clean.includes('\u2014'), 'em-dash harus kebuang');
+assert.ok(clean.includes('santuy aja ygy'), 'teks inti tetep ada: ' + clean);
+// em-dash jadi koma, bukan spasi dobel
+assert.ok(!/\s,/.test(clean) || clean.match(/[^ ]\s?,/), 'koma nempel bener');
+// code block nggak boleh disentuh
+const withCode = sanitizeAIOutput('cek ini ya 🔥\n```js\nconst x = a — b; // emoji 💀 di code tetep ada\n```');
+assert.ok(withCode.includes('a — b'), 'isi code block harus utuh');
+assert.ok(!/🔥|💀/u.test(withCode.split('```')[0]), 'emoji di luar code block kebuang');
+const noEmoji = sanitizeAIOutput('teks bersih biasa tanpa apa apa');
+assert.strictEqual(noEmoji, 'teks bersih biasa tanpa apa apa');
+console.log('✓ util: sanitizeAIOutput buang emoji & em-dash bener');
+
+// ── 8. Auto-reply hardcode (non-AI) ─────────────────────────
+const autoreply = require('../src/autoreply');
+// contoh user: "dimana mana hatiku senang" → balas senang-senang
+const rA = autoreply.tryReply('userA', 'dimana mana hatiku senang', 'g1');
+assert.ok(rA && /senang/i.test(rA), 'harus bales senang-senang: ' + rA);
+// "lagi apa" → lagi sayang sayangnya
+const rB = autoreply.tryReply('userB', 'lagi apa', 'g1');
+assert.ok(rB && /sayang/i.test(rB), 'harus bales sayang-sayang: ' + rB);
+// "kenapa?" → gapapa kokkk syngg
+const rC = autoreply.tryReply('userC', 'kenapa?', 'g1');
+assert.ok(rC && /gapapa|nggak ada apa|aman/i.test(rC), 'harus bales gapapa: ' + rC);
+// pesan biasa → null (nggak nyampur chat biasa)
+assert.strictEqual(autoreply.tryReply('userD', 'tolong bantu bikin fungsi fibonacci', 'g1'), null);
+assert.strictEqual(autoreply.tryReply('userE', 'guys gimana cara install arch linux', 'g1'), null);
+// cooldown: user nanya lagi dalam <4 detik → null
+const again = autoreply.tryReply('userA', 'lagi apa', 'g1');
+assert.strictEqual(again, null, 'cooldown harus aktif (userA barusan dibales)');
+// disable per-guild → null
+autoreply.setEnabled('g2', false);
+assert.strictEqual(autoreply.tryReply('userF', 'halo', 'g2'), null, 'guild disabled → nggak bales');
+assert.ok(autoreply.tryReply('userG', 'halo', 'g2') === null);
+console.log('✓ autoreply: pola, cooldown, dan toggle per-guild bener');
+
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');
