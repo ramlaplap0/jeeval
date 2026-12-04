@@ -127,7 +127,7 @@ const help = {
         { name: '⚡ Leveling', value: '`/rank` — rank card lo\n`/leaderboard` — top 10 member\n*(XP otomatis tiap chat)*', inline: false },
         { name: '👋 Welcome', value: '`/setwelcome` — atur pesan & auto-role\n`/testwelcome` — tes tampilannya', inline: false },
         { name: '🎮 Game', value: '`/ttt` — duel TicTacToe berdua\n`/connect4` — duel Connect 4\n`/tebakkata` — battle tebak kata + nyawa\n`/quiz` — duel quiz umum/matematika/English A1-A2\n*(pemenang +50 XP, seri +15 XP masing-masing)*', inline: false },
-        { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(370+ frasa → 38 intent: halo→greeting, lpr→laper, dst — instan, non-AI)*', inline: false },
+        { name: '🎈 Auto-reply', value: '`/autoreply` — on/off/list\n*(1255+ frasa → 118 intent: halo→greeting, hujan→cuaca, nugas→deadline, dst — instan, non-AI)*', inline: false },
         { name: '🏓 Util', value: '`/ping` — cek latency\n`/help` — menu ini', inline: false }
       )
       .setFooter({ text: `jeeval v${config.BOT_VERSION} • Made with 💜 buat lo bestie` })

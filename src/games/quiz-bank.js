@@ -1,11 +1,14 @@
 /**
- * jeeval • Bank soal Duel Quiz — 48 soal, 3 kategori:
- *  - umum      : pengetahuan umum (Indonesia + dunia)
- *  - matematika: matematika dasar (field `check` di-verify otomatis di test)
- *  - english   : vocabulary Inggris level A1 & A2 (CEFR)
+ * jeeval • Bank soal Duel Quiz — 260+ soal, 3 kategori:
+ *  - umum      : pengetahuan umum (Indonesia + dunia) — 76
+ *  - matematika: matematika dasar — 16 manual + ~68 generated (field `check` di-verify di test)
+ *  - english   : vocabulary Inggris level A1 & A2 (CEFR) — 76
  * Format: { id, cat, q, a, wrong: [3 pengecoh] }
  */
-const QUIZ_BANK = [
+const { EXTRA_UMUM, EXTRA_ENGLISH } = require('./quiz-bank-extra');
+const { genMath } = require('./quiz-gen');
+
+const QUIZ_BANK_BASE = [
   // ── 🌍 Pengetahuan Umum (16) ──────────────────────────────
   { id: 'u01', cat: 'umum', q: 'Apa ibu kota Indonesia?', a: 'Jakarta', wrong: ['Bandung', 'Surabaya', 'Medan'] },
   { id: 'u02', cat: 'umum', q: 'Siapa presiden pertama Indonesia?', a: 'Soekarno', wrong: ['Suharto', 'Habibie', 'Megawati'] },
@@ -59,6 +62,16 @@ const QUIZ_BANK = [
   { id: 'e14', cat: 'english', q: "Apa arti kata 'beach'?", a: 'Pantai', wrong: ['Gunung', 'Danau', 'Hutan'] },
   { id: 'e15', cat: 'english', q: "Apa arti kata 'nephew'?", a: 'Keponakan laki-laki', wrong: ['Paman', 'Sepupu', 'Cucu'] },
   { id: 'e16', cat: 'english', q: "Bahasa Inggrisnya angka 'dua'?", a: 'two', wrong: ['too', 'to', 'ten'] }
+];
+
+// — merge: 48 base (dengan cat) + 60 umum extra + 60 english extra + ~68 matematika generated —
+const BASE = QUIZ_BANK_BASE.map((q) => ({ ...q, cat: q.cat || 'umum' }));
+const MATH_GEN = genMath(68);
+const QUIZ_BANK = [
+  ...BASE,
+  ...EXTRA_UMUM.map((q) => ({ ...q, cat: 'umum' })),
+  ...EXTRA_ENGLISH.map((q) => ({ ...q, cat: 'english' })),
+  ...MATH_GEN
 ];
 
 const CAT_LABEL = {

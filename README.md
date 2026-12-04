@@ -164,7 +164,7 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 | `gue galau` / `rindu` / `capek` / `bosan` / `udah makan?` / `lo siapa?` / `bye` / `happy birthday` / `love you` | variasi jawaban gaul random |
 | `halo` / `p` / `wkwkwk` / `gue sad` / `gas!` | dibales variasi jawaban gaul random |
 
-- **Intent dataset eksplisit**: 370+ frasa dipetakan ke **38 intent** (`halo → greeting`, `aloo → greeting`, `how are you → kabar`, `lpr → laper`, dst — persis kayak dataset NLU kecil-kecilan) — diambil random biar nggak monoton
+- **Intent dataset eksplisit**: 1255+ frasa dipetakan ke **118 intent** (`halo → greeting`, `hujan → cuaca`, `nugas → deadline`, `gosip → chisme`, `susah tidur → insomnia`, dst — persis kayak dataset NLU kecil-kecilan) — diambil random biar nggak monoton
 - **Intent recognition baru**: sapaan dibales sesuai jam sekarang (pagi/siang/sore/malam), hitungan sederhana dijawab langsung (`12*8=` → `96 bestie`), `umur lo` → uptime bot real, plus pola baru: mager, laper, punya pacar?, server sepi, semangat, maaf, good night, anjay, dan lainnya
 - Tanya jam/hari/bulan/tanggal = jawaban dinamis beneran dari jam server (bukan teks mati), zona bisa diatur via env `TIMEZONE` (default `Asia/Jakarta`)
 - Cooldown 4 detik per user + **nggak nge-hijack** pertanyaan serius (kalau lo nanya hal beneran, bot nggak nge-reply norak)
@@ -222,6 +222,7 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 /ttt lawan: @bestie        # TicTacToe 3x3, klik-klik tombol
 /connect4 lawan: @bestie    # Connect 4 — 4 chip sejajar = menang
 /tebakkata lawan: @bestie  # battle tebak kata + nyawa ❤️❤️❤️
+                         # bank 306 kata + hint
 /quiz lawan: @bestie kategori: campur   # Duel Quiz 10 soal ⚡
 ```
 - Semua interaktif pake **tombol** langsung di channel — gak perlu ngetik koordinat
@@ -232,7 +233,7 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 - **Duel Quiz** (`/quiz`): 10 soal bergiliran (5 per pemain), jawab via tombol A-D
   - Kategori: `campur` (default), `umum` (pengetahuan umum), `matematika` (hitung dasar), `english` (vocab A1/A2)
   - Seri di akhir? **Sudden death** — soal tambahan sampai ada yang unggul 🔥
-  - Bank 48 soal, urutan soal & posisi jawaban diacak tiap duel
+  - Bank **236 soal** (76 umum, 84 matematika, 76 English), urutan soal & posisi jawaban diacak tiap duel
 
 ### 👋 Welcome
 ```

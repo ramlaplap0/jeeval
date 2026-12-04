@@ -312,6 +312,20 @@ assert.strictEqual(games.c4Check(g3, 2, 0), null, 'C4 3 chip = belum menang');
 assert.strictEqual(games.c4Check(games.c4NewGrid(), 0, 0), null, 'C4 grid kosong → null');
 
 // Tebak Kata: hit, salah, nyawa, solved, tampilan
+// Word bank v2: 300+ kata, semua lowercase a-z+spasi, unik, ada hint
+assert.ok(games.WORD_BANK.length >= 300, 'word bank minimal 300 kata: ' + games.WORD_BANK.length);
+{
+  const seen = new Set();
+  for (const w of games.WORD_BANK) {
+    assert.ok(w.word && w.hint, 'word & hint wajib: ' + w.word);
+    assert.ok(/^[a-z ]+$/.test(w.word.toLowerCase()), 'hanya a-z + spasi: ' + w.word);
+    const key = w.word.toLowerCase();
+    assert.ok(!seen.has(key), 'kata duplikat: ' + w.word);
+    seen.add(key);
+    assert.ok(w.word.replace(/ /g, '').length >= 3, 'kata minimal 3 huruf: ' + w.word);
+    assert.ok(w.word.replace(/ /g, '').length <= 13, 'kata maksimal 13 huruf (biar layar muat): ' + w.word);
+  }
+}
 const st = { word: 'kopi', hint: 'x', revealed: new Set(), lives: { u1: 3, u2: 3 } };
 const rK = games.tebakGuess(st, 'u1', 'k');
 assert.ok(rK.hit && !rK.solved, 'huruf k hit tapi belum solved');
@@ -368,11 +382,13 @@ console.log('✓ games: engine TicTacToe + Connect4 + Tebak Kata bener');
 const quiz = require('../src/games/quiz');
 const { QUIZ_BANK } = require('../src/games/quiz-bank');
 
-// bank: 48 soal, 3 kategori @16, opsi unik, matematika eval-verified
-assert.strictEqual(QUIZ_BANK.length, 48, 'bank quiz 48 soal');
+// bank: 236+ soal, kategori seimbang (≥76 tiap kategori), opsi unik, matematika eval-verified
+assert.ok(QUIZ_BANK.length >= 230, 'bank quiz minimal 230 soal: ' + QUIZ_BANK.length);
 for (const cat of ['umum', 'matematika', 'english']) {
-  assert.strictEqual(QUIZ_BANK.filter((q) => q.cat === cat).length, 16, cat + ' 16 soal');
+  assert.ok(QUIZ_BANK.filter((q) => q.cat === cat).length >= 75, cat + ' minimal 75 soal');
 }
+const quizIds = new Set(QUIZ_BANK.map((q) => q.id));
+assert.strictEqual(quizIds.size, QUIZ_BANK.length, 'id soal unik semua');
 for (const q of QUIZ_BANK) {
   assert.ok(q.wrong.length === 3 && !q.wrong.includes(q.a), 'pengecoh valid: ' + q.id);
   assert.strictEqual(new Set([q.a, ...q.wrong]).size, 4, 'opsi unik: ' + q.id);
@@ -406,6 +422,6 @@ assert.ok(qsd.over, 'quiz pasti berhenti (cap 3 pasang sudden death)');
 assert.ok(qsd.suddenDeath, 'sudden death sempat nyala');
 assert.strictEqual(quiz.quizWinner(qsd), null, 'dua-duanya bener terus → seri');
 assert.strictEqual(qsd.questions.length, 16, '10 regular + 6 sudden death = 16');
-console.log('✓ games: Duel Quiz (bank 48 + sudden death cap) bener');
+console.log(`✓ games: Duel Quiz (bank ${QUIZ_BANK.length} + sudden death cap) bener`);
 
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');

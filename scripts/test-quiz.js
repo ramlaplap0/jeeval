@@ -7,16 +7,17 @@ const { QUIZ_BANK, CAT_LABEL } = require('../src/games/quiz-bank');
 const assert = require('assert');
 
 // ── 1. Bank soal valid ──────────────────────────────────────
-assert.strictEqual(QUIZ_BANK.length, 48, 'bank harus 48 soal: ' + QUIZ_BANK.length);
+assert.ok(QUIZ_BANK.length >= 230, 'bank harus 230+ soal: ' + QUIZ_BANK.length);
 for (const q of QUIZ_BANK) {
   assert.ok(q.id && q.cat && q.q && q.a, 'soal lengkap: ' + q.id);
   assert.strictEqual(q.wrong.length, 3, 'pengecoh 3 buah: ' + q.id);
   assert.ok(!q.wrong.includes(q.a), 'pengecoh gak boleh = jawaban: ' + q.id);
   assert.ok(new Set([q.a, ...q.wrong]).size === 4, 'opsi unik semua: ' + q.id);
+  assert.ok(!q.id.includes('undefined'), 'id valid');
   assert.ok(['umum', 'matematika', 'english'].includes(q.cat), 'kategori valid: ' + q.id);
 }
 for (const cat of ['umum', 'matematika', 'english']) {
-  assert.strictEqual(QUIZ_BANK.filter((q) => q.cat === cat).length, 16, cat + ' harus 16 soal');
+  assert.ok(QUIZ_BANK.filter((q) => q.cat === cat).length >= 75, cat + ' harus 75+ soal');
 }
 // semua jawaban matematika di-verify via field `check` (eval aman — string internal bukan input user)
 for (const q of QUIZ_BANK.filter((q) => q.check)) {
@@ -28,7 +29,7 @@ console.log('✓ quiz-bank: 48 soal valid, matematika 100% benar (eval-checked)'
 // ── 2. Engine: draw & shuffle ────────────────────────────────
 for (const cat of ['umum', 'matematika', 'english', 'campur']) {
   const drawn = quiz.quizDraw(cat, 20);
-  assert.strictEqual(drawn.length, Math.min(20, cat === 'campur' ? 48 : 16), 'draw jumlah bener: ' + cat);
+  assert.strictEqual(drawn.length, 20, 'draw jumlah bener (bank 230+): ' + cat);
   for (const q of drawn) {
     assert.ok(q.options.length === 4 && q.correctIdx >= 0 && q.correctIdx <= 3, 'opsi + correctIdx: ' + q.id);
     assert.strictEqual(q.options[q.correctIdx], q.a, 'correctIdx nunjuk jawaban bener: ' + q.id);

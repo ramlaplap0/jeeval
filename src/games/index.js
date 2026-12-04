@@ -90,40 +90,8 @@ function c4Full(grid) {
 //    tanpa ada yang berani nebak? Solusi: tiap pemain punya "nyawa"
 //    dan tebakan huruf salah ngurangin nyawa → lawan yang menang.
 // ══════════════════════════════════════════════════════════════
-
-/** Bank kata buat duel — umum, seru ditebak, 5-8 huruf, kategori campur */
-const WORD_BANK = [
-  { word: 'kopi', hint: 'Minuman kesukaan begadang' },
-  { word: 'musik', hint: 'Dengerin ini tiap hari' },
-  { word: 'gitar', hint: 'Dipetik, bukan dipukul' },
-  { word: 'semangat', hint: 'Diberikan saat down' },
-  { word: 'malam', hint: 'Lawan dari pagi' },
-  { word: 'keyboard', hint: 'Ketikan lo pake ini' },
-  { word: 'santuy', hint: 'Mode chill jeeval' },
-  { word: 'gelas', hint: 'Wadah minum' },
-  { word: 'kamera', hint: 'Bikin kenangan jadi gambar' },
-  { word: 'pelangi', hint: 'Muncul habis hujan' },
-  { word: 'kucing', hint: 'Hewan paling internet' },
-  { word: 'sepatu', hint: 'Dipakai di kaki' },
-  { word: 'hujan', hint: 'Turun dari langit' },
-  { word: 'bulan', hint: 'Nongol di malam hari' },
-  { word: 'rocket', hint: 'Terbang ke luar angkasa' },
-  { word: 'server', hint: 'Tempat bot bermukim' },
-  { word: 'lampu', hint: 'Nyalain pas gelap' },
-  { word: 'burung', hint: 'Hewan yang terbang' },
-  { word: 'jendela', hint: 'Buka ini liat luar' },
-  { word: 'mobil', hint: 'Punya empat roda' },
-  { word: 'escream', hint: 'Dingin manis favorit' },
-  { word: 'kacamata', hint: 'Bantu mata minus' },
-  { word: 'gorengan', hint: 'Cemilan asin bangka' },
-  { word: 'gulali', hint: 'Manis manjulur' },
-  { word: 'coklat', hint: 'Manis paling dicari' },
-  { word: 'selimut', hint: 'Pemanis tidur dingin' },
-  { word: 'kopi susu', hint: 'Kombinasi dua dunia' },
-  { word: 'nasi goreng', hint: 'Sarapan Indonesia' },
-  { word: 'roti bakar', hint: 'Cemilan tost malam' },
-  { word: 'makan', hint: 'Kegiatan 3x sehari' }
-];
+// Bank kata duel — 306 kata + hint (file terpisah biar gampang di-expand)
+const { WORD_BANK } = require('./word-bank');
 
 const TEBAK_LIVES = 3; // nyawa tiap pemain — tebakan huruf salah ngurangin nyawa
 const TEBAK_PENALTY = 1;
