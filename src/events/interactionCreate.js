@@ -5,7 +5,7 @@ const { Events } = require('discord.js');
 const { loadCommands } = require('../handler');
 const ai = require('../ai');
 const { regenerateRow, splitText, regenMap } = require('../embeds');
-const { handleGameButton } = require('../commands/games');
+const { handleGameButton, handleQuizButton } = require('../commands/games');
 
 const commands = loadCommands();
 
@@ -30,7 +30,7 @@ module.exports = {
       return;
     }
 
-    // ── Tombol game (/ttt, /connect4, /tebakkata) ─────────
+    // ── Tombol game (/ttt, /connect4, /tebakkata, /quiz) ───
     if (interaction.isButton() && interaction.customId.startsWith('jeeval:ttt:') ||
         interaction.isButton() && interaction.customId.startsWith('jeeval:c4:') ||
         interaction.isButton() && interaction.customId.startsWith('jeeval:tebak:')) {
@@ -40,6 +40,20 @@ module.exports = {
         console.error('[game-button]', err);
         await interaction.reply({
           content: `💀 Game error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
+          ephemeral: true
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    // ── Tombol quiz (/quiz) ────────────────────────────────
+    if (interaction.isButton() && interaction.customId.startsWith('jeeval:quiz:')) {
+      try {
+        await handleQuizButton(interaction);
+      } catch (err) {
+        console.error('[quiz-button]', err);
+        await interaction.reply({
+          content: `💀 Quiz error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
           ephemeral: true
         }).catch(() => {});
       }

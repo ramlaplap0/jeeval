@@ -11,7 +11,7 @@
 ║  ⚡ Leveling XP + rank card + leaderboard   ║
 ║  👋 Welcome member baru + auto-role         ║
 ║  🎈 Auto-reply gaul instan (non-AI)         ║
-║  🎮 3 game duel berdua + XP reward          ║
+║  🎮 4 game duel berdua + XP reward          ║
 ║  📱 100% jalan di Termux — tanpa ffmpeg!   ║
 ╚══════════════════════════════════════════╝
 ```
@@ -221,13 +221,18 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 ```
 /ttt lawan: @bestie        # TicTacToe 3x3, klik-klik tombol
 /connect4 lawan: @bestie    # Connect 4 — 4 chip sejajar = menang
-/tebakkata lawan: @bestie   # battle tebak kata + nyawa ❤️❤️❤️
+/tebakkata lawan: @bestie  # battle tebak kata + nyawa ❤️❤️❤️
+/quiz lawan: @bestie kategori: campur   # Duel Quiz 10 soal ⚡
 ```
 - Semua interaktif pake **tombol** langsung di channel — gak perlu ngetik koordinat
 - Giliran pertama **random** biar adil
 - Pemenang dapet **+50 XP**, seri **+15 XP** masing-masing
 - Game **auto-hangus** kalau idle 15 menit (biar gak nge-block channel)
 - Satu channel satu game biar gak tabrakan antar duel
+- **Duel Quiz** (`/quiz`): 10 soal bergiliran (5 per pemain), jawab via tombol A-D
+  - Kategori: `campur` (default), `umum` (pengetahuan umum), `matematika` (hitung dasar), `english` (vocab A1/A2)
+  - Seri di akhir? **Sudden death** — soal tambahan sampai ada yang unggul 🔥
+  - Bank 48 soal, urutan soal & posisi jawaban diacak tiap duel
 
 ### 👋 Welcome
 ```

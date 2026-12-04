@@ -307,4 +307,155 @@ function boardTextTTT(game) {
   return [0, 1, 2].map((r) => [0, 1, 2].map((c) => tttLabel(b, r * 3 + c)).join('')).join('\n');
 }
 
-module.exports = { tttCmd, connect4Cmd, tebakCmd, handleGameButton };
+// ══════════════════════════════════════════════════════════════
+// /quiz — Duel Quiz (umum / matematika / english A1-A2 / campur)
+// ══════════════════════════════════════════════════════════════
+const quiz = require('../games/quiz');
+const { CAT_LABEL } = require('../games/quiz-bank');
+
+const quizCmd = {
+  data: new SlashCommandBuilder()
+    .setName('quiz')
+    .setDescription('Duel Quiz berdua — pengetahuan umum, matematika, English A1/A2 🧠')
+    .addUserOption((o) => o.setName('lawan').setDescription('Lawan lo').setRequired(true))
+    .addStringOption((o) => o
+      .setName('kategori')
+      .setDescription('Kategori soal (default: campur)')
+      .addChoices(
+        { name: '🌍 Campur semua', value: 'campur' },
+        { name: '🌍 Pengetahuan Umum', value: 'umum' },
+        { name: '➗ Matematika Dasar', value: 'matematika' },
+        { name: '🔤 English A1/A2', value: 'english' }
+      ))
+    .setDMPermission(false),
+  async execute(interaction) {
+    const opponent = interaction.options.getUser('lawan', true);
+    if (opponent.id === interaction.user.id) {
+      return interaction.reply({ embeds: [{ color: 0xef4444, description: '💀 Lawan diri sendiri? Pilih lawan lain bestie — duel butuh dua otak.' }], ephemeral: true });
+    }
+    if (opponent.bot) {
+      return interaction.reply({ embeds: [{ color: 0xef4444, description: '💀 Bot gak bisa ikut quiz bestie — lawan manusia dulu ya.' }], ephemeral: true });
+    }
+    const existing = games.getGame(interaction.channel.id);
+    if (existing && !existing.over && !games.isExpired(existing)) {
+      return interaction.reply({ embeds: [{ color: 0xf59e0b, description: '⚠️ Masih ada game lagi di channel ini bestie — tunggu kelar dulu.' }], ephemeral: true });
+    }
+
+    const cat = interaction.options.getString('kategori') || 'campur';
+    const players = [interaction.user.id, opponent.id];
+    const firstTurn = Math.random() < 0.5 ? 0 : 1; // giliran random biar adil
+    const qState = quiz.quizNew(players, cat, firstTurn);
+
+    // simpen sebagai game bertipe 'quiz' — nyambung ke state manager games
+    const game = {
+      gameId: require('crypto').randomUUID().slice(0, 8),
+      type: 'quiz',
+      state: qState,
+      players,
+      turn: firstTurn, // turn disinkron sama soal aktif
+      guildId: interaction.guild.id,
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+      over: false
+    };
+    games.setGame(interaction.channel.id, game);
+
+    await interaction.reply({ embeds: [quizEmbed(game, 'Duel dimulai! 🧠')], components: quizRows(game) });
+  }
+};
+
+/** Embed soal quiz aktif / hasil final */
+function quizEmbed(game, headline) {
+  const st = game.state;
+  const q = quiz.quizCurrent(st);
+  const [a, b] = st.players;
+  const scoreLine = `📊 **Skor:** <@${a}> **${st.scores[a]}** — **${st.scores[b]}** <@${b}>`;
+  const catLabel = CAT_LABEL[st.cat] || '🌍 Campur';
+
+  if (game.over) {
+    const winnerId = quiz.quizWinner(st);
+    const [sa, sb] = [st.scores[a], st.scores[b]];
+    const title = winnerId ? 'Quiz — SELESAI 🏆' : 'Quiz — SERI 🤝';
+    const verdict = winnerId
+      ? `🏆 **<@${winnerId}> MENANG ${Math.max(sa, sb)}–${Math.min(sa, sb)}!** +50 XP`
+      : `🤝 Seri ${sa}–${sb}! Dua-duanya +15 XP`;
+    return new EmbedBuilder()
+      .setColor(GAME_COLOR)
+      .setTitle(title)
+      .setDescription(`${verdict}\n${scoreLine}\n\nKategori: ${catLabel}`)
+      .setFooter({ text: `jeeval v${config.BOT_VERSION} • Game Zone • Duel Quiz` })
+      .setTimestamp();
+  }
+
+  const nomor = st.idx + 1;
+  const total = st.questions.length;
+  const pemain = quiz.quizPlayerAt(st, st.idx);
+  return new EmbedBuilder()
+    .setColor(GAME_COLOR)
+    .setTitle(`🧠 Duel Quiz — ${catLabel}`)
+    .setDescription(
+      `${headline}\n\n**Soal ${nomor}/${total}${st.suddenDeath ? ' ⚡ SUDDEN DEATH' : ''}**\n` +
+      `❓ ${q.q}\n\n` +
+      `${scoreLine}\n\n🎯 Dijawab: **<@${pemain}>**`
+    )
+    .setFooter({ text: `jeeval v${config.BOT_VERSION} • Game Zone • jawab pake tombol di bawah` })
+    .setTimestamp();
+}
+
+/** 4 tombol pilihan jawaban (A/B/C/D) + tombol skip */
+function quizRows(game) {
+  const st = game.state;
+  const q = quiz.quizCurrent(st);
+  if (!q || game.over) return [];
+  const labels = ['A', 'B', 'C', 'D'];
+  const buttons = q.options.map((opt, i) => new ButtonBuilder()
+    .setCustomId(`jeeval:quiz:${game.gameId}:${i}`)
+    .setLabel(`${labels[i]} — ${String(opt).slice(0, 70)}`)
+    .setStyle(ButtonStyle.Primary));
+  return [new ActionRowBuilder().addComponents(...buttons)];
+}
+
+/** Handler tombol quiz — dipanggil dari interactionCreate */
+async function handleQuizButton(interaction) {
+  const [, , gameId, choice] = interaction.customId.split(':');
+  const game = games.getGame(interaction.channel.id);
+  if (!game || game.gameId !== gameId || game.type !== 'quiz') {
+    return interaction.reply({ content: 'Quiz ini udah selesai/kedaluwarsa bestie 🔒', ephemeral: true });
+  }
+  if (games.isExpired(game)) {
+    games.clearGame(interaction.channel.id);
+    return interaction.reply({ content: 'Quiz kedaluwarsa karena idle 15 menit bestie ⏰', ephemeral: true });
+  }
+  const st = game.state;
+  const pemain = quiz.quizPlayerAt(st, st.idx);
+  if (interaction.user.id !== pemain && !game.over) {
+    return interaction.reply({ content: 'Bukan giliran lo bestie — sabar ya ⏳', ephemeral: true });
+  }
+  if (game.over) {
+    return interaction.reply({ content: 'Quiz udah beres bestie ✅', ephemeral: true });
+  }
+
+  const pick = Number(choice);
+  const q = quiz.quizCurrent(st);
+  const res = quiz.quizAnswer(st, pick);
+  game.updatedAt = Date.now();
+
+  // jawaban benar/salah → feedback singkat
+  const benar = res.correct ? '✅' : `❌ (jawaban benar: **${q.options[res.correctIdx]}**)`;
+  const headline = `**<@${interaction.user.id}>** milih **${String(q.options[pick]).slice(0, 40)}** — ${benar}`;
+
+  if (res.over) {
+    game.over = true;
+    const winnerId = quiz.quizWinner(st);
+    games.rewardEnd(game, winnerId ? [winnerId] : []);
+    games.clearGame(interaction.channel.id);
+    return interaction.update({ embeds: [quizEmbed(game, '')], components: [] });
+  }
+
+  // giliran sinkron sama soal baru
+  game.turn = st.players.indexOf(quiz.quizPlayerAt(st, st.idx));
+  games.setGame(interaction.channel.id, game);
+  return interaction.update({ embeds: [quizEmbed(game, headline)], components: quizRows(game) });
+}
+
+module.exports = { tttCmd, connect4Cmd, tebakCmd, quizCmd, handleGameButton, handleQuizButton };

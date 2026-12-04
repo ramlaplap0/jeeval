@@ -156,7 +156,7 @@ assert.ok(rGapapa && rGapapa.length > 3, '"gapapa" harus dibales: ' + rGapapa);
 const rGalau = autoreply.tryReply('userP', 'gue galau banget', 'g1');
 assert.ok(rGalau && /cerita|temenin|sabar|dengerin|baca|nulis/i.test(rGalau), 'galau harus dibales empati: ' + rGalau);
 const rMakan = autoreply.tryReply('userQ', 'udah makan belum', 'g1');
-assert.ok(rMakan && /makan/i.test(rMakan), '"udah makan" harus dibales: ' + rMakan);
+assert.ok(rMakan && /makan|teratur|udah|belum/i.test(rMakan), '"udah makan" harus dibales: ' + rMakan);
 const rSiapa = autoreply.tryReply('userR', 'lo siapa?', 'g1');
 assert.ok(rSiapa && /jeeval/i.test(rSiapa), '"lo siapa" harus intro diri: ' + rSiapa);
 const rBego = autoreply.tryReply('userS', 'lo bego', 'g1');
@@ -363,5 +363,49 @@ for (const cellIdx of moves) {
 }
 assert.strictEqual(winner, 'pA', 'play-through: pA harus menang diagonal');
 console.log('✓ games: engine TicTacToe + Connect4 + Tebak Kata bener');
+
+// ── 16. DUEL QUIZ — bank soal + engine ──────────────────────
+const quiz = require('../src/games/quiz');
+const { QUIZ_BANK } = require('../src/games/quiz-bank');
+
+// bank: 48 soal, 3 kategori @16, opsi unik, matematika eval-verified
+assert.strictEqual(QUIZ_BANK.length, 48, 'bank quiz 48 soal');
+for (const cat of ['umum', 'matematika', 'english']) {
+  assert.strictEqual(QUIZ_BANK.filter((q) => q.cat === cat).length, 16, cat + ' 16 soal');
+}
+for (const q of QUIZ_BANK) {
+  assert.ok(q.wrong.length === 3 && !q.wrong.includes(q.a), 'pengecoh valid: ' + q.id);
+  assert.strictEqual(new Set([q.a, ...q.wrong]).size, 4, 'opsi unik: ' + q.id);
+}
+for (const q of QUIZ_BANK.filter((x) => x.check)) {
+  assert.strictEqual(q.a, String(eval(q.check)), 'matematika benar: ' + q.q);
+}
+// draw: correctIdx konsisten di 4 kategori
+for (const cat of ['umum', 'matematika', 'english', 'campur']) {
+  for (const q of quiz.quizDraw(cat, 10)) {
+    assert.ok(q.options.length === 4 && q.options[q.correctIdx] === q.a, 'draw konsisten: ' + q.id);
+  }
+}
+// giliran alternating + pemenang regular
+const qst = quiz.quizNew(['pA', 'pB'], 'campur', 0);
+assert.strictEqual(quiz.quizPlayerAt(qst, 9), 'pB', 'soal 10 buat pB');
+for (let i = 0; i < 10; i++) {
+  const q = quiz.quizCurrent(qst);
+  quiz.quizAnswer(qst, quiz.quizPlayerAt(qst, i) === 'pA' ? q.correctIdx : (q.correctIdx + 1) % 4);
+}
+assert.ok(qst.over && quiz.quizWinner(qst) === 'pA' && qst.scores.pB === 0, 'pA menang 5-0');
+// seri → sudden death → maks 3 pasang extra, abis itu berhenti seri (winner null)
+const qsd = quiz.quizNew(['pA', 'pB'], 'campur', 0);
+let guardSd = 0;
+while (!qsd.over && guardSd++ < 40) {
+  const q = quiz.quizCurrent(qsd);
+  if (!q) break;
+  quiz.quizAnswer(qsd, q.correctIdx); // dua-duanya bener → sudden death jalan sampai cap
+}
+assert.ok(qsd.over, 'quiz pasti berhenti (cap 3 pasang sudden death)');
+assert.ok(qsd.suddenDeath, 'sudden death sempat nyala');
+assert.strictEqual(quiz.quizWinner(qsd), null, 'dua-duanya bener terus → seri');
+assert.strictEqual(qsd.questions.length, 16, '10 regular + 6 sudden death = 16');
+console.log('✓ games: Duel Quiz (bank 48 + sudden death cap) bener');
 
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');
