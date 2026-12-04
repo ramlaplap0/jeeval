@@ -5,7 +5,7 @@ const { Events } = require('discord.js');
 const { loadCommands } = require('../handler');
 const ai = require('../ai');
 const { regenerateRow, splitText, regenMap } = require('../embeds');
-const { handleGameButton, handleQuizButton, handleTebakSelect, handleRematchButton } = require('../commands/games');
+const { handleGameButton, handleQuizButton, handleTebakSelect, handleRematchButton, handleCancelButton } = require('../commands/games');
 
 const commands = loadCommands();
 
@@ -83,6 +83,20 @@ module.exports = {
         console.error('[rematch-button]', err);
         await interaction.reply({
           content: `💀 Rematch error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
+          ephemeral: true
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    // ── Tombol batal/menyerah game ─────────────────────────
+    if (interaction.isButton() && interaction.customId.startsWith('jeeval:batal:')) {
+      try {
+        await handleCancelButton(interaction);
+      } catch (err) {
+        console.error('[cancel-button]', err);
+        await interaction.reply({
+          content: `💀 Gagal batalin game: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
           ephemeral: true
         }).catch(() => {});
       }

@@ -65,15 +65,18 @@ function c4BoardText(game, winCells) {
 }
 
 function c4Rows(game) {
-  const buttons = Array.from({ length: games.c4Cols }, (_, c) => {
-    const b = new ButtonBuilder()
-      .setCustomId(`jeeval:c4:${game.gameId}:${c}`)
-      .setLabel(String(c + 1))
-      .setStyle(ButtonStyle.Primary)
-      .setDisabled(game.over || game.state.grid[c].length >= games.c4Rows);
-    return b;
-  });
-  return [new ActionRowBuilder().addComponents(...buttons)];
+  // 7 kolom > 5 tombol per baris (limit Discord) → pecah 2 baris: kolom 1-4 & 5-7
+  const mkBtn = (c) => new ButtonBuilder()
+    .setCustomId(`jeeval:c4:${game.gameId}:${c}`)
+    .setLabel(String(c + 1))
+    .setStyle(ButtonStyle.Primary)
+    .setDisabled(game.over || game.state.grid[c].length >= games.c4Rows);
+  const first = [0, 1, 2, 3].map(mkBtn);
+  const second = [4, 5, 6].map(mkBtn);
+  return [
+    new ActionRowBuilder().addComponents(...first),
+    new ActionRowBuilder().addComponents(...second)
+  ];
 }
 
 /** Embed game generik + tombol giliran */
@@ -93,7 +96,17 @@ function gameEmbed(game, title, extra, color) {
   return embed;
 }
 
-/** Baris tombol rematch + tombol batal (muncul pas game over) */
+/** Baris tombol Batal/Menyerah — nempel di game AKTIF (bukan yang udah over) */
+function cancelRow(game) {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`jeeval:batal:${game.gameId}`)
+      .setLabel(game.moveCount ? '🏳️ Menyerah' : '❌ Batalin Game')
+      .setStyle(ButtonStyle.Danger)
+  );
+}
+
+/** Baris tombol rematch (muncul pas game over) */
 function rematchRow(game) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -105,6 +118,11 @@ function rematchRow(game) {
       .setLabel('🗑️ Tutup')
       .setStyle(ButtonStyle.Secondary)
   );
+}
+
+/** Nempel tombol batal ke daftar baris game aktif */
+function withCancel(rows, game) {
+  return [...rows, cancelRow(game)];
 }
 
 // ═════════════════════════════════════════════════════════════════
@@ -159,9 +177,13 @@ async function startGame(interaction, type, title, desc) {
     return interaction.reply({ embeds: [{ color: 0xef4444, description: '💀 Bot doang lawannya? Nanti gue bikinin mode vs-bot ya, sekarang lawan manusia dulu bestie.' }], ephemeral: true });
   }
   const existing = games.getGame(interaction.channel.id);
-  if (existing && !existing.over && !games.isExpired(existing)) {
-    return interaction.reply({ embeds: [{ color: 0xf59e0b, description: `⚠️ Masih ada game lagi di channel ini bestie — selesaikan dulu atau tunggu (${Math.ceil((games.GAME_TTL_MS - (Date.now() - existing.updatedAt)) / 60000)} menit lagi hangus).` }], ephemeral: true });
+  if (existing && !existing.over && !games.isStale(existing)) {
+    // slot masih kepake game AKTIF — kasih tau sisa detik (maks 5 menit, gak 15 lagi)
+    const sisa = games.staleInSec(existing);
+    return interaction.reply({ embeds: [{ color: 0xf59e0b, description: `⚠️ Masih ada game lagi di channel ini bestie — selesaiin dulu, pencet tombol **🏳️ Menyerah**-nya, atau tunggu **${sisa} detik** biar slot kebebas otomatis.` }], ephemeral: true });
   }
+  // game lama gagal jalan / ditinggal / udah over → bersihin slot biar langsung bisa mulai baru
+  if (existing) games.clearGame(interaction.channel.id);
 
   const game = games.newGame(interaction.channel.id, type, interaction.user.id, opponent.id);
   game.guildId = interaction.guild.id; // buat XP reward
@@ -169,12 +191,12 @@ async function startGame(interaction, type, title, desc) {
 
   const embed = gameEmbed(game, title, desc + '\n');
   let components;
-  if (type === 'ttt') components = tttRows(game);
+  if (type === 'ttt') components = withCancel(tttRows(game), game);
   else if (type === 'c4') {
     embed.setDescription(desc + `\n${c4BoardText(game)}\n<@${game.players[0]}> 🔴 **VS** 🟡 <@${game.players[1]}>` + (game.over ? '' : `\n\n🎯 Giliran: **<@${game.players[game.turn]}>**`));
-    components = c4Rows(game);
+    components = withCancel(c4Rows(game), game);
   } else {
-    components = [tebakSelect(game)];
+    components = [...tebakSelect(game), cancelRow(game)]; // tebakSelect balikin 2 row — flatten!
     embed.setDescription(
       desc + `\n\n📜 Kata: **${games.tebakDisplay(game.state)}**\n💡 Hint: *${game.state.hint}*\n` +
       `<@${game.players[0]}> VS <@${game.players[1]}>` +
@@ -226,19 +248,20 @@ async function handleGameButton(interaction) {
   if (!game || game.gameId !== gameId) {
     return interaction.reply({ content: 'Game ini udah selesai/kedaluwarsa bestie 🔒', ephemeral: true });
   }
-  if (games.isExpired(game)) {
+  // game over dicek DULU — slot-nya dipertahanin biar tombol 🔁 Rematch tetep nyambung
+  if (game.over) {
+    return interaction.reply({ content: 'Game udah beres bestie ✅ — pencet 🔁 Rematch kalau mau main lagi!', ephemeral: true });
+  }
+  if (games.isExpired(game) || games.isStale(game)) {
     games.clearGame(interaction.channel.id);
-    return interaction.reply({ content: 'Game kedaluwarsa karena idle 15 menit bestie ⏰', ephemeral: true });
+    return interaction.reply({ content: 'Game udah kedaluwarsa/ditinggal bestie ⏰ — slot kebebas, mulai game baru kapan aja!', ephemeral: true });
   }
   const playerIdx = game.players.indexOf(interaction.user.id);
   if (playerIdx === -1) {
     return interaction.reply({ content: 'Lo bukan pemain game ini bestie 🙅', ephemeral: true });
   }
-  if (playerIdx !== game.turn && !game.over) {
+  if (playerIdx !== game.turn) {
     return interaction.reply({ content: 'Bukan giliran lo bestie — sabar ya ⏳', ephemeral: true });
-  }
-  if (game.over) {
-    return interaction.reply({ content: 'Game udah beres bestie ✅', ephemeral: true });
   }
 
   if (type === 'ttt') {
@@ -269,7 +292,7 @@ async function handleGameButton(interaction) {
     }
     games.nextTurn(game);
     games.setGame(interaction.channel.id, game);
-    return interaction.update({ embeds: [gameEmbed(game, 'TicTacToe', boardTextTTT(game) + '\n')], components: tttRows(game) });
+    return interaction.update({ embeds: [gameEmbed(game, 'TicTacToe', boardTextTTT(game) + '\n')], components: withCancel(tttRows(game), game) });
   }
 
   if (type === 'c4') {
@@ -303,7 +326,7 @@ async function handleGameButton(interaction) {
     games.setGame(interaction.channel.id, game);
     const embed = gameEmbed(game, 'Connect 4', '')
       .setDescription(`Jatuhkan chip di kolom — **4 sejajar** = menang.\n${c4BoardText(game)}\n<@${game.players[0]}> 🔴 **VS** 🟡 <@${game.players[1]}>\n\n🎯 Giliran: **<@${game.players[game.turn]}>**`);
-    return interaction.update({ embeds: [embed], components: c4Rows(game) });
+    return interaction.update({ embeds: [embed], components: withCancel(c4Rows(game), game) });
   }
 
   if (type === 'tebak') {
@@ -324,7 +347,7 @@ async function handleGameButton(interaction) {
       }
       games.nextTurn(game);
       games.setGame(interaction.channel.id, game);
-      return interaction.update({ embeds: [tebakEmbed(game, `✅ **${cell.toUpperCase()}** ada di kata!`)], components: tebakSelect(game) });
+      return interaction.update({ embeds: [tebakEmbed(game, `✅ **${cell.toUpperCase()}** ada di kata!`)], components: withCancel(tebakSelect(game), game) });
     }
     const lives = game.state.lives[interaction.user.id];
     if (res.eliminated) {
@@ -340,7 +363,7 @@ async function handleGameButton(interaction) {
     }
     games.nextTurn(game);
     games.setGame(interaction.channel.id, game);
-    return interaction.update({ embeds: [tebakEmbed(game, `❌ **${cell.toUpperCase()}** nggak ada! Nyawa <@${interaction.user.id}> sisa **${lives}**.`)], components: tebakSelect(game) });
+    return interaction.update({ embeds: [tebakEmbed(game, `❌ **${cell.toUpperCase()}** nggak ada! Nyawa <@${interaction.user.id}> sisa **${lives}**.`)], components: withCancel(tebakSelect(game), game) });
   }
 }
 
@@ -418,9 +441,11 @@ const quizCmd = {
       return interaction.reply({ embeds: [{ color: 0xef4444, description: '💀 Bot gak bisa ikut quiz bestie — lawan manusia dulu ya.' }], ephemeral: true });
     }
     const existing = games.getGame(interaction.channel.id);
-    if (existing && !existing.over && !games.isExpired(existing)) {
-      return interaction.reply({ embeds: [{ color: 0xf59e0b, description: '⚠️ Masih ada game lagi di channel ini bestie — tunggu kelar dulu.' }], ephemeral: true });
+    if (existing && !existing.over && !games.isStale(existing)) {
+      const sisa = games.staleInSec(existing);
+      return interaction.reply({ embeds: [{ color: 0xf59e0b, description: `⚠️ Masih ada game lagi di channel ini bestie — selesaiin dulu, pencet **🏳️ Menyerah**-nya, atau tunggu **${sisa} detik**.` }], ephemeral: true });
     }
+    if (existing) games.clearGame(interaction.channel.id);
 
     const cat = interaction.options.getString('kategori') || 'campur';
     const players = [interaction.user.id, opponent.id];
@@ -436,11 +461,12 @@ const quizCmd = {
       guildId: interaction.guild.id,
       startedAt: Date.now(),
       updatedAt: Date.now(),
+      moveCount: 0, // konsisten sama newGame — deteksi game gagal jalan
       over: false
     };
     games.setGame(interaction.channel.id, game);
 
-    await interaction.reply({ embeds: [quizEmbed(game, 'Duel dimulai! 🧠')], components: quizRows(game) });
+    await interaction.reply({ embeds: [quizEmbed(game, 'Duel dimulai! 🧠')], components: withCancel(quizRows(game), game) });
   }
 };
 
@@ -503,23 +529,25 @@ async function handleQuizButton(interaction) {
   if (!game || game.gameId !== gameId || game.type !== 'quiz') {
     return interaction.reply({ content: 'Quiz ini udah selesai/kedaluwarsa bestie 🔒', ephemeral: true });
   }
-  if (games.isExpired(game)) {
+  // game over dicek DULU — slot-nya dipertahanin biar tombol 🔁 Rematch tetep nyambung
+  if (game.over) {
+    return interaction.reply({ content: 'Quiz udah beres bestie ✅ — pencet 🔁 Rematch kalau mau main lagi!', ephemeral: true });
+  }
+  if (games.isExpired(game) || games.isStale(game)) {
     games.clearGame(interaction.channel.id);
-    return interaction.reply({ content: 'Quiz kedaluwarsa karena idle 15 menit bestie ⏰', ephemeral: true });
+    return interaction.reply({ content: 'Quiz udah kedaluwarsa/ditinggal bestie ⏰ — slot kebebas, mulai game baru kapan aja!', ephemeral: true });
   }
   const st = game.state;
   const pemain = quiz.quizPlayerAt(st, st.idx);
-  if (interaction.user.id !== pemain && !game.over) {
+  if (interaction.user.id !== pemain) {
     return interaction.reply({ content: 'Bukan giliran lo bestie — sabar ya ⏳', ephemeral: true });
-  }
-  if (game.over) {
-    return interaction.reply({ content: 'Quiz udah beres bestie ✅', ephemeral: true });
   }
 
   const pick = Number(choice);
   const q = quiz.quizCurrent(st);
   const res = quiz.quizAnswer(st, pick);
   game.updatedAt = Date.now();
+  game.moveCount = (game.moveCount || 0) + 1; // soal kejawab = langkah jalan (deteksi game gagal jalan)
 
   const benar = res.correct ? '✅ **BENAR!**' : `❌ **SALAH** — jawaban: **${q.options[res.correctIdx]}**`;
   const headline = `**<@${interaction.user.id}>** milih **${String(q.options[pick]).slice(0, 40)}** — ${benar}`;
@@ -534,7 +562,7 @@ async function handleQuizButton(interaction) {
 
   game.turn = st.players.indexOf(quiz.quizPlayerAt(st, st.idx));
   games.setGame(interaction.channel.id, game);
-  return interaction.update({ embeds: [quizEmbed(game, headline)], components: quizRows(game) });
+  return interaction.update({ embeds: [quizEmbed(game, headline)], components: withCancel(quizRows(game), game) });
 }
 
 /** Handler tombol rematch — gaskeun ulang game yang sama di channel sama */
@@ -594,7 +622,48 @@ async function handleRematchButton(interaction) {
   return interaction.update({ embeds: [embed], components });
 }
 
+/** Handler tombol batal/menyerah — pemain aja yang boleh (bukan giliran juga boleh) */
+async function handleCancelButton(interaction) {
+  const [, , gameId] = interaction.customId.split(':');
+  const game = games.getGame(interaction.channel.id);
+  if (!game || game.gameId !== gameId || game.over) {
+    return interaction.reply({ content: 'Game ini udah beres/gak nyambung bestie 🔒', ephemeral: true });
+  }
+  if (!game.players.includes(interaction.user.id)) {
+    return interaction.reply({ content: 'Batal cuma bisa dipencet pemainnya bestie 🙅', ephemeral: true });
+  }
+
+  const quitter = interaction.user.id;
+  // game belum ada langkah → batalin DONGKRak, gak ada yang menang/kalah (gak ada XP)
+  if (!game.moveCount) {
+    game.over = true;
+    games.clearGame(interaction.channel.id);
+    const embed = new EmbedBuilder()
+      .setColor(DRAW_COLOR)
+      .setTitle('🎮 Game Dibatalin')
+      .setDescription(`❌ **<@${quitter}>** batalin game-nya sebelum mulai.\nSlot channel udah kebebas — gaskeun mulai game baru kapan aja! 🚀`)
+      .setFooter({ text: `jeeval v${config.BOT_VERSION} • Game Zone` })
+      .setTimestamp();
+    return interaction.update({ embeds: [embed], components: [rematchRow(game)] });
+  }
+  // udah ada langkah → MENYERAH: lawan dinyatakan menang (dapet XP)
+  game.over = true;
+  const winnerId = game.players[game.players.indexOf(quitter) === 0 ? 1 : 0];
+  games.rewardEnd(game, [winnerId]);
+  games.clearGame(interaction.channel.id);
+  const titleMap = { ttt: 'TicTacToe', c4: 'Connect 4', tebak: 'Tebak Kata', quiz: 'Duel Quiz' };
+  let extra = '';
+  if (game.type === 'tebak') extra = `\n📜 Katanya: **${game.state.word.toUpperCase()}**`;
+  const embed = new EmbedBuilder()
+    .setColor(WIN_COLOR)
+    .setTitle(`🏳️ ${titleMap[game.type]} — Menyerah`)
+    .setDescription(`**<@${quitter}>** nyerah — **<@${winnerId}>** MENANG karena lawannya angkat bendera putih! 🏆 +${games.XP_WIN} XP${extra}\n\nSlot channel kebebas — rematch gaskeun?`)
+    .setFooter({ text: `jeeval v${config.BOT_VERSION} • Game Zone` })
+    .setTimestamp();
+  return interaction.update({ embeds: [embed], components: [rematchRow(game)] });
+}
+
 module.exports = {
   tttCmd, connect4Cmd, tebakCmd, quizCmd,
-  handleGameButton, handleQuizButton, handleTebakSelect, handleRematchButton
+  handleGameButton, handleQuizButton, handleTebakSelect, handleRematchButton, handleCancelButton
 };

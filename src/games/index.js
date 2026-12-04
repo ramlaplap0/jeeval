@@ -12,7 +12,9 @@ const { readJSON, writeJSON } = require('../store');
 
 const XP_WIN = 50;   // bonus XP pemenang
 const XP_DRAW = 15;  // bonus XP dua-duanya kalau seri
-const GAME_TTL_MS = 15 * 60 * 1000; // game kedaluwarsa setelah 15 menit idle
+const GAME_TTL_MS = 15 * 60 * 1000; // game kedaluwarsa setelah 15 menit idle (pembersihan message lama)
+const NO_MOVE_TTL_MS = 2 * 60 * 1000;  // game baru 0 langkah selama 2 menit → slot channel dibebasin (gagal jalan)
+const ABANDON_TTL_MS = 5 * 60 * 1000;  // game aktif idle 5 menit → ditinggal, slot dibebasin (gak nunggu 15 menit)
 
 const GAMES_FILE = 'games.json'; // { gameId: {...state} } — persist biar gak hilang pas restart
 
@@ -183,15 +185,17 @@ function newGame(channelId, type, playerA, playerB) {
     turn: Math.random() < 0.5 ? 0 : 1, // giliran pertama random biar adil
     startedAt: Date.now(),
     updatedAt: Date.now(),
+    moveCount: 0, // jumlah langkah yang udah jalan (0 = belum ada yang klik — gampang dibatalin)
     over: false
   };
   setGame(channelId, game);
   return game;
 }
 
-/** Ganti giliran */
+/** Ganti giliran + catat langkah (moveCount dipake buat deteksi game gagal jalan) */
 function nextTurn(game) {
   game.turn = game.turn === 0 ? 1 : 0;
+  game.moveCount = (game.moveCount || 0) + 1;
   game.updatedAt = Date.now();
 }
 
@@ -216,9 +220,31 @@ function isExpired(game) {
   return Date.now() - (game.updatedAt || game.startedAt) > GAME_TTL_MS;
 }
 
+/**
+ * Slot channel boleh dibebasin? — dipanggil pas ada yang nyoba mulai game baru
+ * di channel yang masih "nampung" game lama:
+ *  - game udah over → boleh (tinggal dipelihara message-nya aja)
+ *  - 0 langkah selama > 2 menit → game gagal jalan (lawan gak pernah klik) → boleh
+ *  - idle > 5 menit → pemainnya kabur → boleh (gak nunggu 15 menit!)
+ * Sisa umur buat pesan "tunggu X menit" dihitung dari ambang yang relevan.
+ */
+function isStale(game) {
+  if (!game || game.over) return true;
+  const age = Date.now() - (game.updatedAt || game.startedAt);
+  return age > ABANDON_TTL_MS || (game.moveCount === 0 && age > NO_MOVE_TTL_MS);
+}
+
+/** Estimasi detik sisa sebelum slot channel kebebasin (buat pesan "tunggu X detik") */
+function staleInSec(game) {
+  if (!game || game.over) return 0;
+  const age = Date.now() - (game.updatedAt || game.startedAt);
+  const limit = (game.moveCount || 0) === 0 ? NO_MOVE_TTL_MS : ABANDON_TTL_MS;
+  return Math.max(0, Math.ceil((limit - age) / 1000));
+}
+
 module.exports = {
   tttCheck, c4NewGrid, c4Drop, c4Check, c4Full, c4Cols: C4_COLS, c4Rows: C4_ROWS,
   tebakNew, tebakGuess, tebakDisplay, tebakLives: TEBAK_LIVES, WORD_BANK,
-  newGame, getGame, setGame, clearGame, nextTurn, rewardEnd, isExpired,
-  XP_WIN, XP_DRAW, GAME_TTL_MS
+  newGame, getGame, setGame, clearGame, nextTurn, rewardEnd, isExpired, isStale, staleInSec,
+  XP_WIN, XP_DRAW, GAME_TTL_MS, NO_MOVE_TTL_MS, ABANDON_TTL_MS
 };
