@@ -11,6 +11,7 @@
 ║  ⚡ Leveling XP + rank card + leaderboard   ║
 ║  👋 Welcome member baru + auto-role         ║
 ║  🎈 Auto-reply gaul instan (non-AI)         ║
+║  🎮 3 game duel berdua + XP reward          ║
 ║  📱 100% jalan di Termux — tanpa ffmpeg!   ║
 ╚══════════════════════════════════════════╝
 ```
@@ -215,6 +216,18 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 - `/rank user: @bestie` — cek rank orang lain
 - `/leaderboard` — top 10 member paling aktif + level masing-masing
 - Naik level = bot ngasih tau di chat ⬆️
+
+### 🎮 Game Zone — duel berdua!
+```
+/ttt lawan: @bestie        # TicTacToe 3x3, klik-klik tombol
+/connect4 lawan: @bestie    # Connect 4 — 4 chip sejajar = menang
+/tebakkata lawan: @bestie   # battle tebak kata + nyawa ❤️❤️❤️
+```
+- Semua interaktif pake **tombol** langsung di channel — gak perlu ngetik koordinat
+- Giliran pertama **random** biar adil
+- Pemenang dapet **+50 XP**, seri **+15 XP** masing-masing
+- Game **auto-hangus** kalau idle 15 menit (biar gak nge-block channel)
+- Satu channel satu game biar gak tabrakan antar duel
 
 ### 👋 Welcome
 ```

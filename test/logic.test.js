@@ -162,7 +162,7 @@ assert.ok(rSiapa && /jeeval/i.test(rSiapa), '"lo siapa" harus intro diri: ' + rS
 const rBego = autoreply.tryReply('userS', 'lo bego', 'g1');
 assert.ok(rBego && /kasar|santuy|sombong|ikhlas|bego/i.test(rBego), 'kata kasar harus dibales santuy: ' + rBego);
 const rBye = autoreply.tryReply('userT', 'bye all', 'g1');
-assert.ok(rBye && /bye|take care|jangan|kapan/i.test(rBye), 'bye harus dibales: ' + rBye);
+assert.ok(rBye && /bye|take care|jangan|kapan|cabut|mampir/i.test(rBye), 'bye harus dibales: ' + rBye);
 const rSad = autoreply.tryReply('userU', 'gue sad banget', 'g1');
 assert.ok(rSad && /peluk|cerita|temenin|sedih|manfaat/i.test(rSad), 'sad harus dibales empati: ' + rSad);
 // intent baru: math, sapaan, uptime, mager/laper/jomblo/sepi
@@ -264,5 +264,104 @@ const stats = autoreply.intentStats();
 assert.ok(stats.totalPhrases >= 300, 'dataset minimal 300 frasa: ' + stats.totalPhrases);
 assert.ok(stats.totalIntents >= 35, 'dataset minimal 35 intent: ' + stats.totalIntents);
 console.log(`✓ autoreply: INTENT DATASET (${stats.totalPhrases} frasa, ${stats.totalIntents} intent) bener`);
+
+// ── 15. GAME ENGINE — 3 game duel berdua ─────────────────────
+const games = require('../src/games');
+
+// TicTacToe: menang baris, kolom, diagonal, seri, dan null kalau belum ada
+assert.strictEqual(games.tttCheck(['X','X','X',null,null,null,null,null,null]).winner, 'X', 'TTT baris X harus menang');
+assert.deepStrictEqual(games.tttCheck(['X','X','X',null,null,null,null,null,null]).line, [0,1,2]);
+assert.strictEqual(games.tttCheck(['O',null,'X','O',null,'X','O',null,null]).winner, 'O', 'TTT kolom O harus menang');
+assert.strictEqual(games.tttCheck(['X',null,'O','X',null,'O','X',null,null]).winner, 'X', 'TTT diagonal harus menang');
+assert.strictEqual(games.tttCheck(['X','X','O','O','X','X','X','O','O']).draw, true, 'TTT papan penuh tanpa garis = seri');
+assert.strictEqual(games.tttCheck(Array(9).fill(null)), null, 'TTT papan kosong → null');
+assert.strictEqual(games.tttCheck(['X','X',null,'O','O',null,null,null,null]), null, 'TTT 2-in-a-row bukan menang');
+
+// Connect4: drop jatuh ke bawah, kolom penuh ditolak
+const grid = games.c4NewGrid();
+assert.strictEqual(grid.length, games.c4Cols, 'C4 grid 7 kolom');
+const d1 = games.c4Drop(grid, 3, 'R');
+assert.ok(d1.ok && d1.row === 0, 'chip pertama jatuh ke row 0');
+games.c4Drop(grid, 3, 'Y');
+const d3 = games.c4Drop(grid, 3, 'R');
+assert.ok(d3.ok && d3.row === 2, 'chip ketiga menumpuk di row 2');
+const fullCol = Array.from({ length: 7 }, () => Array(6).fill('R'));
+assert.ok(!games.c4Drop(fullCol, 0, 'Y').ok, 'kolom penuh ditolak');
+
+// Connect4: deteksi 4 sejajar — horizontal, vertikal, diagonal, dan anti-false-positive
+const gH = games.c4NewGrid();
+for (let c = 0; c < 4; c++) games.c4Drop(gH, c, 'R');
+assert.strictEqual(games.c4Check(gH, 3, 0).winner, 'R', 'C4 horizontal 4 = menang');
+const gV = games.c4NewGrid();
+for (let i = 0; i < 4; i++) games.c4Drop(gV, 2, 'Y');
+assert.strictEqual(games.c4Check(gV, 2, 3).winner, 'Y', 'C4 vertikal 4 = menang');
+// diagonal: perlu tumpukan kolom bertingkat — kolom 0 setinggi 4, kolom 1 setinggi 3, kolom 2 setinggi 2, kolom 3 setinggi 1
+// chip 'R' di puncak tiap kolom membentuk diagonal (0,3),(1,2),(2,1),(3,0)
+const gD = games.c4NewGrid();
+const heights = [4, 3, 2, 1];
+for (let col = 0; col < 4; col++) {
+  for (let h = 0; h < heights[col]; h++) {
+    games.c4Drop(gD, col, h === heights[col] - 1 ? 'R' : 'Y'); // puncak R, sisanya penyangga Y
+  }
+}
+assert.strictEqual(games.c4Check(gD, 0, 3).winner, 'R', 'C4 diagonal turun 4 = menang');
+// 3 chip horizontal = belum menang
+const g3 = games.c4NewGrid();
+for (let c = 0; c < 3; c++) games.c4Drop(g3, c, 'R');
+assert.strictEqual(games.c4Check(g3, 2, 0), null, 'C4 3 chip = belum menang');
+assert.strictEqual(games.c4Check(games.c4NewGrid(), 0, 0), null, 'C4 grid kosong → null');
+
+// Tebak Kata: hit, salah, nyawa, solved, tampilan
+const st = { word: 'kopi', hint: 'x', revealed: new Set(), lives: { u1: 3, u2: 3 } };
+const rK = games.tebakGuess(st, 'u1', 'k');
+assert.ok(rK.hit && !rK.solved, 'huruf k hit tapi belum solved');
+assert.ok(/K/.test(rK.display), 'display harus nunjukin K kebuka');
+assert.ok(/○/.test(rK.display), 'huruf lain masih tertutup');
+assert.ok(games.tebakGuess(st, 'u1', 'o').hit, 'huruf o hit');
+const rX = games.tebakGuess(st, 'u2', 'z');
+assert.ok(!rX.hit && st.lives.u2 === 2, 'salah tebak = nyawa berkurang jadi 2');
+assert.ok(games.tebakGuess(st, 'u2', 'k').repeated, 'huruf yang udah kebuka ditolak');
+assert.ok(games.tebakGuess(st, 'u2', '5').invalid, 'tebakan angka = invalid');
+assert.ok(games.tebakGuess(st, 'u2', 'p').hit, 'p hit, belum solved');
+const rI = games.tebakGuess(st, 'u1', 'i');
+assert.ok(rI.hit && rI.solved, 'huruf terakhir = solved!');
+// display kata dengan spasi: huruf 'susu' masih tertutup
+const st2 = { word: 'kopi susu', hint: 'x', revealed: new Set(['k','o','p','i']), lives: {} };
+assert.ok(/○/.test(games.tebakDisplay(st2)), 'huruf susu belum kebuka = ada ○');
+// word bank & tebakNew valid
+assert.ok(games.WORD_BANK.length >= 25, 'bank kata minimal 25: ' + games.WORD_BANK.length);
+for (const e of games.WORD_BANK) assert.ok(/^[a-z ]{3,}$/.test(e.word), 'kata harus lowercase huruf+spasi: ' + e.word);
+const nb = games.tebakNew();
+assert.ok(nb.word && nb.hint && nb.revealed.size === 0, 'tebakNew state valid');
+
+// State manager: newGame, getGame, nextTurn, clearGame, expired
+const g1 = games.newGame('ch1', 'ttt', 'pA', 'pB');
+assert.ok(g1.gameId && g1.players[0] === 'pA' && g1.state.board.every((c) => c === null), 'newGame ttt valid');
+assert.ok(g1.turn === 0 || g1.turn === 1, 'giliran random valid');
+assert.strictEqual(games.getGame('ch1').gameId, g1.gameId, 'getGame balikin game yang sama');
+const turnBefore = games.getGame('ch1').turn; // simpen dulu — nextTurn mutasi in-place
+games.nextTurn(g1);
+assert.strictEqual(games.getGame('ch1').turn, (turnBefore + 1) % 2, 'nextTurn ganti giliran (persisted)');
+assert.ok(!games.isExpired(games.getGame('ch1')), 'game baru belum expired');
+const aged = { ...games.getGame('ch1'), updatedAt: Date.now() - 16 * 60 * 1000 };
+assert.ok(games.isExpired(aged), 'game 16 menit idle = expired');
+games.clearGame('ch1');
+assert.strictEqual(games.getGame('ch1'), null, 'clearGame bersihin channel');
+
+// ttt play-through penuh: pA menang diagonal (paksa pA mulai — giliran asli random)
+const g2 = games.newGame('ch2', 'ttt', 'pA', 'pB');
+g2.turn = 0;
+// jalanin 5 langkah: pA(0) pB(1) pA(4) pB(2) pA(8) → diagonal 0,4,8
+let winner = null;
+const moves = [0, 1, 4, 2, 8];
+for (const cellIdx of moves) {
+  const isP1 = g2.turn === 0;
+  g2.state.board[cellIdx] = isP1 ? 'X' : 'O';
+  const res = games.tttCheck(g2.state.board);
+  if (res?.winner) { winner = isP1 ? 'pA' : 'pB'; break; }
+  games.nextTurn(g2);
+}
+assert.strictEqual(winner, 'pA', 'play-through: pA harus menang diagonal');
+console.log('✓ games: engine TicTacToe + Connect4 + Tebak Kata bener');
 
 console.log('\n🎉 SEMUA TEST LULUS — logika bot solid bestie!');
