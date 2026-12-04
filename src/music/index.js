@@ -17,6 +17,7 @@ const {
 const play = require('play-dl');
 const config = require('../config');
 const spotify = require('./spotify');
+const spotifyDirect = require('./spotify-direct');
 const yt = require('./yt');
 
 // guildId → { textChannel, queue: [song], current, player, connection, volume, lastActive, advancing, startedAt }
@@ -106,7 +107,24 @@ async function playNext(guildId) {
       s.current = song;
       s.lastActive = Date.now();
       try {
-        // Lagu Spotify/judul: URL belum ada → cari padanan YouTube pas mau diputar (lazy, hemat request).
+        // ① Jalur DIRECT Spotify: lagu asli dari server Spotify (kalo kredensial diisi)
+        if (song.spotifyId && (await spotifyDirect.isAvailable())) {
+          try {
+            const { resource, durationSec } = await spotifyDirect.createSpotifyResource(song.spotifyId, config.SPOTIFY_QUALITY);
+            if (durationSec && !song.duration) song.duration = fmtSpotifyDuration(durationSec);
+            resource.volume.setVolume(s.volume);
+            s.player.play(resource);
+            s.startedAt = Date.now();
+            s.textChannel?.send(`▶️ **Now playing (Spotify 🟢):** ${song.title} — diminta sama ${song.requestedBy} 🔥`).catch(() => {});
+            scheduleAutoLeaveCheck(guildId);
+            return;
+          } catch (err) {
+            // direct gagal ( DRM/session/token ) → gaskeun fallback YouTube, jangan matiin queue
+            console.error('[music] spotify direct gagal, fallback YouTube:', err.message);
+            s.textChannel?.send(`⚠️ Spotify direct kandas (\`${String(err.message).slice(0, 90)}\`) — gue cariin padanan YouTube-nya ya bestie.`).catch(() => {});
+          }
+        }
+        // ② Jalur YouTube (default): URL belum ada → cari pas mau diputr (lazy, hemat request).
         let url = song.url;
         if (!url && song.searchQuery) {
           const found = await findStreamable(song);
@@ -219,8 +237,34 @@ async function join(voiceChannel, textChannel) {
 async function resolveQuery(query) {
   const q = String(query || '').trim();
 
-  // 1. Link Spotify (track / album / playlist) → tanpa AI, tanpa API key
+  // 1. Link Spotify (track / album / playlist)
+  //    ① DIRECT (audio Spotify asli) — aktif kalo SPOTIFY_USERNAME/PASSWORD diisi & Premium
+  //    ② fallback lama: metadata embed SSR → cari padanan YouTube
   if (spotify.parseLink(q)) {
+    // ① jalur direct (kalo ada kredensial & login sukses)
+    try {
+      const direct = await spotifyDirect.resolve(q);
+      if (direct) {
+        const songs = direct.songs.map((t) => ({
+          title: t.artist ? `${t.title} — ${t.artist}` : t.title,
+          url: null,
+          spotifyId: t.spotifyId, // kunci direct play
+          searchQuery: `${t.title} ${t.artist || ''} audio`, // fallback kalau direct kandas
+          duration: t.durationSec ? fmtSpotifyDuration(t.durationSec) : undefined,
+          author: t.artist || 'Spotify'
+        }));
+        return {
+          type: direct.type === 'track' ? 'spotify_track' : 'spotify_list',
+          playlistTitle: direct.title,
+          songs,
+          partial: false,
+          direct: true
+        };
+      }
+    } catch (err) {
+      console.error('[music] spotifyDirect.resolve error (fallback ke jalur YouTube):', err.message);
+    }
+    // ② jalur lama — metadata embed SSR + padanan YouTube
     const sp = await spotify.resolve(q);
     if (sp) {
       const songs = sp.songs.map((t) => ({
@@ -321,6 +365,7 @@ async function addToQueue(guildId, query, requestedBy) {
     type: resolved.type,
     playlistTitle: resolved.playlistTitle,
     partial: resolved.partial,
+    direct: !!resolved.direct,
     songs,
     position: s.queue.length,
     willStartNow: !s.current && s.player.state.status !== AudioPlayerStatus.Playing

@@ -123,7 +123,7 @@ const help = {
       .addFields(
         { name: '💬 Ngobrol', value: '`/ask` — tanya apa aja\n`/translate` — terjemahin bahasa apa aja\n`/resetmemory` — hapus ingatan chat', inline: false },
         { name: '🔨 Moderasi', value: '`/kick` `/ban` `/unban` `/timeout`\n`/warn` `/warnings` `/clearwarns` `/purge`\n`/antispam` `/modlog` — auto-log semua aksi', inline: false },
-        { name: '🎵 Music', value: '`/play` `/skip` `/stop` `/pause` `/resume`\n`/queue` `/nowplaying` `/volume` `/shuffle`\n`/remove` `/move` `/lyrics` — puter lagu dari YouTube/Spotify, liat progress bar, geser antrian, cari lirik', inline: false },
+        { name: '🎵 Music', value: '`/play` `/skip` `/stop` `/pause` `/resume`\n`/queue` `/nowplaying` `/volume` `/shuffle`\n`/remove` `/move` `/lyrics` — puter lagu dari YouTube / **Spotify (link track, album, playlist)**\n*(kalo SPOTIFY_USERNAME/PASSWORD diisi di .env: audio Spotify asli langsung, bukan via YouTube 🔥)*', inline: false },
         { name: '⚡ Leveling', value: '`/rank` — rank card lo\n`/leaderboard` — top 10 member\n*(XP otomatis tiap chat)*', inline: false },
         { name: '👋 Welcome', value: '`/setwelcome` — atur pesan & auto-role\n`/testwelcome` — tes tampilannya', inline: false },
         { name: '🎮 Game', value: '`/ttt` — duel TicTacToe berdua\n`/connect4` — duel Connect 4\n`/tebakkata` — battle tebak kata + nyawa\n`/quiz` — duel quiz umum/matematika/English A1-A2\n*(pemenang +50 XP, seri +15 XP masing-masing)*', inline: false },

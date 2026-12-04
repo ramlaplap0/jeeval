@@ -21,10 +21,13 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "discord.js": "^14.28.1",
     "@discordjs/voice": "^0.19.2",
-    "play-dl": "^1.9.7",
+    "@wasm-audio-decoders/ogg-vorbis": "^0.1.20",
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10",
+    "librespot": "^0.2.22",
     "opusscript": "^0.1.1",
-    "dotenv": "^18.0.10"
+    "play-dl": "^1.9.7",
+    "re-unplayplay": "^1.2.8"
   }
 }

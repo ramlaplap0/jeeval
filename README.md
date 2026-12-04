@@ -202,7 +202,15 @@ Bot juga bales pesan-pesan khas obrolan santuy **tanpa lewat AI** (instan & grat
 /lyrics [song]                     # cari lirik lagu (default: yang lagi diputar) ⬆️ BARU
 /pause  →  /resume  →  /stop
 ```
-**Spotify support** 🟢 — link track/album/playlist Spotify langsung bisa! Gue ambil judul + artisnya dari Spotify, terus cariin padanan audionya di YouTube (Spotify nggak ngijinin bot stream langsung, jadi ini cara resmi yang paling deket). Tanpa API key, tanpa dependency baru. Playlist besar (50+ lagu) aman di-handle. Kalau metadata Spotify nggak kebaca dari server bot (misal region-keblok), lagunya **tetep keputer** — judul dicari pas giliran muter.
+**Spotify support** 🟢 — link track/album/playlist Spotify langsung bisa! Gue ambil judul + artisnya dari Spotify, terus cariin padanan audionya di YouTube (Spotify nggak ngijinin bot stream langsung, jadi ini cara resmi yang paling deket). Tanpa API key. Playlist besar (50+ lagu) aman di-handle. Kalau metadata Spotify nggak kebaca dari server bot (misal region-keblok), lagunya **tetep keputer** — judul dicari pas giliran muter.
+
+**Spotify DIRECT** 🔥⬆️ — pengen audio Spotify ASLI (bukan via YouTube)? Sekarang bisa! Isi `.env`:
+```
+SPOTIFY_USERNAME=email_akun_premium_dedikasi
+SPOTIFY_PASSWORD=passwordnya
+# opsional: SPOTIFY_QUALITY=96 / 160 / 320
+```
+Maka link Spotify dimuter **langsung dari server Spotify** (OGG Vorbis → decode WASM → Opus, tanpa ffmpeg). ⚠️ **WAJIB Premium** & **risiko ToS**: Spotify bisa me-reset/terminate akun yang dipakai bot — pakai **akun dedikasi yang siap hilang**, JANGAN akun utama. Direct kandas (token/DRM diubah Spotify)? Otomatis fallback ke jalur YouTube, lagunya tetep keputer. Tanpa kredensial → jalur lama (via YouTube) jalan normal.
 
 **Video YouTube** 🎬 — paste link video apa pun (vlog, podcast, tutorial, tontonan): audio-nya dimuter di voice channel. Judul, durasi, artis, & thumbnail tetep kebaca di /nowplay
 

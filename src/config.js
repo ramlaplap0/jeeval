@@ -53,6 +53,15 @@ const config = {
   MUSIC_LEAVE_AFTER_SEC: 300,
   MUSIC_DEFAULT_VOLUME: 0.6,
 
+  // ── Spotify DIRECT (audio Spotify asli, bukan via YouTube) ──
+  // Butuh akun SPOTIFY PREMIUM (akun dedikasi yang siap kena risiko ToS:
+  // Spotify bisa me-reset/terminate akun yang dipakai bot — JANGAN pakai akun utama).
+  // Kosong → link Spotify tetap jalan via jalur YouTube (fallback lama).
+  SPOTIFY_USERNAME: process.env.SPOTIFY_USERNAME || '',
+  SPOTIFY_PASSWORD: process.env.SPOTIFY_PASSWORD || '',
+  // Kualitas voris: 96kbps (HEMT bandwidth) | 160 (default Premium web) | 320 (hi-fi)
+  SPOTIFY_QUALITY: process.env.SPOTIFY_QUALITY || 160,
+
   // ── Zona waktu buat fitur tanya jam/hari/bulan (non-AI) ─────
   TIMEZONE: process.env.TIMEZONE || 'Asia/Jakarta',
 

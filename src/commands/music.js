@@ -34,12 +34,17 @@ const play = {
           embeds: [{
             color: 0xe879f9,
             title: `📃 Playlist: ${res.playlistTitle}`,
-            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\n${fromSpotify ? '🟢 Spotify' : '▶️ YouTube'}${res.partial ? ' — beberapa judulnya gue cariin pas giliran muter (Spotify nggak ngijinin bot baca langsung dari server gue)' : ''}\nNgelaper: **${res.songs[0].title}**\nSisanya nyusul otomatis bestie 🔥`
+            description: `**${res.songs.length} lagu** masuk queue (dari ${interaction.user.username}) 🎶\n${fromSpotify ? (res.direct ? '🟢 **Spotify DIRECT** — audio asli dari server Spotify bestie!' : '🟢 Spotify (dimuter via YouTube — isi SPOTIFY_USERNAME/PASSWORD di .env buat muter langsung)') : '▶️ YouTube'}${res.partial ? ' — beberapa judulnya gue cariin pas giliran muter' : ''}\nNgelaper: **${res.songs[0].title}**\nSisanya nyusul otomatis bestie 🔥`
           }]
         });
       } else {
         const first = { ...res.songs[0], requestedBy: interaction.user.username };
-        await interaction.editReply({ embeds: [addedToQueueEmbed(first, res.position, res.position, res.willStartNow)] });
+        const embed = addedToQueueEmbed(first, res.position, res.position, res.willStartNow);
+        if (res.direct) {
+          embed.data.color = 0x1db954; // hijau spotify
+          embed.setAuthor({ name: 'Spotify DIRECT — audio asli Spotify 🟢' });
+        }
+        await interaction.editReply({ embeds: [embed] });
       }
       music.maybeStart(interaction.guild.id);
     } catch (err) {
@@ -220,7 +225,16 @@ const lyrics = {
         title = (current.title || '').replace(/\s*[([\-].*?[)\]]/g, '').split('—')[0].trim();
       }
       // cari video lirik di YouTube & ambil deskripsinya (sering ngandung lirik utk kanal lirik)
-      const found = await yt.search(`${title} lyrics`, 1);
+      let found = [];
+      try {
+        found = await yt.search(`${title} lyrics`, 1);
+      } catch (e) {
+        found = [];
+      }
+      if (!found.length) {
+        // fallback kedua: cari "<judul> lirik" (bahasa Indonesia)
+        try { found = await yt.search(`${title} lirik`, 1); } catch { found = []; }
+      }
       if (!found.length) throw new Error('Liriknya nggak ketemu bestie, coba judul lengkapnya + nama artis');
       await interaction.editReply({
         embeds: [{

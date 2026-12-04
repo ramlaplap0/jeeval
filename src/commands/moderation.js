@@ -24,8 +24,9 @@ const kick = {
     const user = interaction.options.getUser('user', true);
     const reason = interaction.options.getString('reason') || 'Nggak disebutin';
     const member = interaction.guild.members.cache.get(user.id);
-    if (!member) return interaction.reply({ ...require('../util').errEmbed('User nggak ada di server ini bestie.'), ephemeral: true });
+    if (!member) return interaction.reply({ ...err('User nggak ada di server ini bestie.'), ephemeral: true });
     if (member.id === interaction.user.id) return interaction.reply({ ...err('Nggak bisa kick diri sendiri bestie 💀'), ephemeral: true });
+    if (member.id === interaction.client.user.id) return interaction.reply({ ...err('Gue nggak bakal nge-kick diri sendiri bestie 😤'), ephemeral: true });
     if (!member.kickable) return interaction.reply({ ...err('Gue nggak bisa kick dia — posisi role dia lebih tinggi dari gue 😭'), ephemeral: true });
     try {
       await member.kick(`oleh ${interaction.user.tag}: ${reason}`);
@@ -50,6 +51,8 @@ const ban = {
     const user = interaction.options.getUser('user', true);
     const reason = interaction.options.getString('reason') || 'Nggak disebutin';
     const dur = parseDuration(interaction.options.getString('duration'));
+    if (user.id === interaction.user.id) return interaction.reply({ ...err('Nggak bisa ban diri sendiri bestie 💀 — opsinya ada /timeout 5m buat mute diri'), ephemeral: true });
+    if (user.id === interaction.client.user.id) return interaction.reply({ ...err('Gue? diban? gak akan gue ban gue sendiri bestie 😤'), ephemeral: true });
     const member = interaction.guild.members.cache.get(user.id);
     if (member && !member.bannable) return interaction.reply({ ...err('Gue nggak bisa ban dia — role dia lebih tinggi 😭'), ephemeral: true });
     try {
@@ -103,6 +106,8 @@ const timeout = {
     const ms = parseDuration(interaction.options.getString('duration', true));
     const reason = interaction.options.getString('reason') || 'Nggak disebutin';
     const member = interaction.guild.members.cache.get(user.id);
+    if (user.id === interaction.user.id) return interaction.reply({ ...err('Mute diri sendiri? Yaudah gapapa — tapi minimal 5 detik bestie 💀'), ephemeral: true });
+    if (user.id === interaction.client.user.id) return interaction.reply({ ...err('Gue nggak bisa mute diri sendiri bestie 😤'), ephemeral: true });
     if (!ms || ms < 5000) return interaction.reply({ ...err('Durasi minimal 5 detik bestie.'), ephemeral: true });
     if (ms > 28 * 86400000) return interaction.reply({ ...err('Max timeout Discord 28 hari.'), ephemeral: true });
     if (!member || !member.moderatable) return interaction.reply({ ...err('Gue nggak bisa mute dia 😭 (role lebih tinggi / bukan member)'), ephemeral: true });
@@ -205,9 +210,15 @@ const purge = {
         // Bulk fetch lalu filter per user (nggak semua versi support bulk filter)
         const msgs = await interaction.channel.messages.fetch({ limit: 100 });
         const targets = msgs.filter((m) => m.author.id === user.id && !m.pinned).first(count);
+        if (!targets.length) {
+          return interaction.reply({ ...err(`Nggak ada pesan ${user.tag} dalam 100 pesan terakhir bestie.`), ephemeral: true });
+        }
         deleted = (await interaction.channel.bulkDelete(targets, true)).size;
       } else {
         deleted = (await interaction.channel.bulkDelete(count, true)).size;
+      }
+      if (deleted === 0) {
+        return interaction.reply({ ...err('Nggak ada yang kehapus — pesan >14 hari nggak bisa bulk-delete bestie.'), ephemeral: true });
       }
       await modlogSend(interaction, 'PURGE', `${interaction.channel} (#${interaction.channel.name})`, `Hapus ${deleted} pesan${user ? ` dari ${user.tag}` : ''}`);
       await interaction.reply({ embeds: [{ color: 0x22c55e, description: `🧹 **${deleted}** pesan udah dihapus${user ? ` dari **${user.tag}**` : ''}. Bersih kaleee ✨` }], ephemeral: true });

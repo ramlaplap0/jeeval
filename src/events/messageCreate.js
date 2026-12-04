@@ -36,8 +36,8 @@ module.exports = {
 
     // ── 0. Auto-reply gaul INSTANT (hardcode, tanpa AI, gratis) ──
     // Pesan sapaan/obrolan santuy dibales instan; kalau cocok, nggak lanjut ke AI sama sekali.
-    const triggerAI = aiTrigger(message, client);
-    if (!triggerAI) {
+    const trigger = aiTrigger(message, client); // sekali compute — dipakai auto-reply & AI
+    if (!trigger) {
       const instant = autoreply.tryReply(message.author.id, message.content, message.guild?.id);
       if (instant) {
         message.reply(instant).catch(() => {});
@@ -46,7 +46,6 @@ module.exports = {
     }
 
     // ── 1. Trigger AI (prefix / mention / DM) ─────────────
-    const trigger = aiTrigger(message, client);
     if (trigger && trigger.text) {
       // Cooldown AI biar nggak ke-spam (dan hemat credit OpenRouter)
       const now = Date.now();

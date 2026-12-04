@@ -71,7 +71,7 @@ function ytThumb(videoId) {
 function nowPlayingEmbed(song, elapsedSec = null) {
   const total = parseDurationToSec(song?.duration);
   const e = base(BRAND.color.musicNow, `${BRAND.name} music • now playing`);
-  e.setAuthor({ name: 'Now Playing', iconURL: undefined });
+  e.setAuthor({ name: song?.spotifyId ? 'Spotify 🟢 • Direct' : 'Now Playing', iconURL: undefined });
   let desc = `**${song?.title || 'Lagi jalan'}**`;
   if (song?.author) desc += `\n🎤 ${song.author}`;
   if (total && elapsedSec != null) {
@@ -83,7 +83,10 @@ function nowPlayingEmbed(song, elapsedSec = null) {
   }
   desc += `\n🎧 Diminta oleh **${song?.requestedBy || '-'}**`;
   e.setDescription(desc);
-  if (song?.videoId || song?.url) {
+  // thumbnail: cover Spotify (kalau direct) → fallback thumbnail YouTube
+  if (song?.cover) {
+    e.setThumbnail(song.cover);
+  } else if (song?.videoId || song?.url) {
     const id = song.videoId || String(song.url || '').match(/([\w-]{11})/)?.[1];
     if (id) e.setThumbnail(ytThumb(id));
   }
