@@ -96,15 +96,15 @@ const { WORD_BANK } = require('./word-bank');
 const TEBAK_LIVES = 3; // nyawa tiap pemain — tebakan huruf salah ngurangin nyawa
 const TEBAK_PENALTY = 1;
 
-/** Ambil kata random + siapkan state */
+/** Ambil kata random + siapkan state (revealed/misses = array — persist-safe, bukan Set) */
 function tebakNew() {
   const entry = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
-  const letters = [...new Set(entry.word.replace(/ /g, ''))]; // huruf unik (spasi gak dihitung)
   return {
     word: entry.word,
     hint: entry.hint,
-    revealed: new Set(), // huruf yang udah kebuka
-    lives: {}             // userId → sisa nyawa
+    revealed: [], // huruf yang udah kebuka (tepat)
+    misses: [],  // huruf yang udah ditebak & salah — gak bisa ditebak ulang
+    lives: {}    // userId → sisa nyawa
   };
 }
 
@@ -112,15 +112,18 @@ function tebakNew() {
 function tebakGuess(state, userId, letter) {
   const clean = String(letter || '').toLowerCase().slice(0, 1);
   if (!/^[a-z]$/.test(clean)) return { invalid: true };
-  if (state.revealed.has(clean)) return { repeated: true };
+  // huruf yang udah pernah ditebak (benar ATAU salah) gak boleh ditebak lagi —
+  // tanpa ini, huruf salah bisa ditebak ulang & nyawa kebakar terus (bug lama)
+  if (state.revealed.includes(clean) || state.misses.includes(clean)) return { repeated: true };
 
   const has = state.word.toLowerCase().includes(clean);
   if (has) {
-    state.revealed.add(clean);
-    const solved = [...state.word.replace(/ /g, '')].every((ch) => state.revealed.has(ch));
+    state.revealed.push(clean);
+    const solved = [...state.word.replace(/ /g, '')].every((ch) => state.revealed.includes(ch));
     return { hit: true, solved, display: tebakDisplay(state) };
   }
-  // salah → nyawa berkurang; habis → gugur
+  // salah → dicatat + nyawa berkurang; habis → gugur
+  state.misses.push(clean);
   state.lives[userId] = (state.lives[userId] ?? TEBAK_LIVES) - TEBAK_PENALTY;
   const eliminated = state.lives[userId] <= 0;
   return { hit: false, eliminated, display: tebakDisplay(state) };
@@ -130,7 +133,7 @@ function tebakGuess(state, userId, letter) {
 function tebakDisplay(state) {
   return [...state.word].map((ch) => {
     if (ch === ' ') return '  ';
-    return state.revealed.has(ch.toLowerCase()) ? ch.toUpperCase() : '○';
+    return state.revealed.includes(ch.toLowerCase()) ? ch.toUpperCase() : '○';
   }).join(' ');
 }
 
@@ -192,8 +195,11 @@ function nextTurn(game) {
   game.updatedAt = Date.now();
 }
 
-/** Bonus XP pas game selesai: pemenang XP_WIN, seri XP_DRAW dua-duanya */
+/** Bonus XP pas game selesai: pemenang XP_WIN, seri XP_DRAW dua-duanya.
+ *  Dipanggil SEKALI per game oleh handler (guard internal: flag game.rewarded). */
 function rewardEnd(game, winnerIds) {
+  if (game.rewarded) return []; // anti double-award (proteksi race/double-click)
+  game.rewarded = true;
   const res = [];
   for (const pid of game.players) {
     const isWinner = winnerIds.includes(pid);
@@ -213,5 +219,6 @@ function isExpired(game) {
 module.exports = {
   tttCheck, c4NewGrid, c4Drop, c4Check, c4Full, c4Cols: C4_COLS, c4Rows: C4_ROWS,
   tebakNew, tebakGuess, tebakDisplay, tebakLives: TEBAK_LIVES, WORD_BANK,
-  newGame, getGame, setGame, clearGame, nextTurn, rewardEnd, isExpired, XP_WIN, XP_DRAW
+  newGame, getGame, setGame, clearGame, nextTurn, rewardEnd, isExpired,
+  XP_WIN, XP_DRAW, GAME_TTL_MS
 };

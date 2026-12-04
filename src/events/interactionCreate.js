@@ -5,7 +5,7 @@ const { Events } = require('discord.js');
 const { loadCommands } = require('../handler');
 const ai = require('../ai');
 const { regenerateRow, splitText, regenMap } = require('../embeds');
-const { handleGameButton, handleQuizButton } = require('../commands/games');
+const { handleGameButton, handleQuizButton, handleTebakSelect, handleRematchButton } = require('../commands/games');
 
 const commands = loadCommands();
 
@@ -30,10 +30,25 @@ module.exports = {
       return;
     }
 
+    // ── Select menu tebak kata (jeeval:tebak:gameId:A-M / N-Z) ──
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('jeeval:tebak:')) {
+      try {
+        await handleTebakSelect(interaction);
+      } catch (err) {
+        console.error('[tebak-select]', err);
+        await interaction.reply({
+          content: `💀 Tebak kata error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
+          ephemeral: true
+        }).catch(() => {});
+      }
+      return;
+    }
+
     // ── Tombol game (/ttt, /connect4, /tebakkata, /quiz) ───
-    if (interaction.isButton() && interaction.customId.startsWith('jeeval:ttt:') ||
-        interaction.isButton() && interaction.customId.startsWith('jeeval:c4:') ||
-        interaction.isButton() && interaction.customId.startsWith('jeeval:tebak:')) {
+    if (interaction.isButton() && (
+      interaction.customId.startsWith('jeeval:ttt:') ||
+      interaction.customId.startsWith('jeeval:c4:') ||
+      interaction.customId.startsWith('jeeval:tebak:'))) {
       try {
         await handleGameButton(interaction);
       } catch (err) {
@@ -54,6 +69,20 @@ module.exports = {
         console.error('[quiz-button]', err);
         await interaction.reply({
           content: `💀 Quiz error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
+          ephemeral: true
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    // ── Tombol rematch semua game ──────────────────────────
+    if (interaction.isButton() && interaction.customId.startsWith('jeeval:rematch:')) {
+      try {
+        await handleRematchButton(interaction);
+      } catch (err) {
+        console.error('[rematch-button]', err);
+        await interaction.reply({
+          content: `💀 Rematch error: \`${String(err.message || err).slice(0, 120)}\` — coba lagi ya bestie.`,
           ephemeral: true
         }).catch(() => {});
       }

@@ -44,7 +44,8 @@ function quizNew(players, cat, firstTurn) {
     scores: { [players[0]]: 0, [players[1]]: 0 },
     suddenDeath: false, // nyala pas seri abis 10 soal
     over: false,
-    askedIds: new Set() // soal yang udah kepake (biar sudden death gak ngetik ulang)
+    rewarded: false,   // guard anti double-award XP
+    askedIds: []       // soal yang udah kepake (array — persist-safe, bukan Set)
   };
 }
 
@@ -65,7 +66,7 @@ function quizCurrent(state) {
 function quizAnswer(state, choice) {
   const q = quizCurrent(state);
   if (!q) return { over: true };
-  state.askedIds.add(q.id);
+  state.askedIds.push(q.id);
   const correct = choice === q.correctIdx;
 
   if (correct) {
@@ -79,18 +80,19 @@ function quizAnswer(state, choice) {
   if (state.idx >= state.questions.length) {
     const [a, b] = state.players;
     const [sa, sb] = [state.scores[a], state.scores[b]];
+    const sdPairs = (state.questions.length - ROUNDS_PER_PLAYER * 2) / 2;
     if (sa !== sb) {
       state.over = true;
-    } else if ((state.questions.length - 10) / 2 >= MAX_SUDDEN_DEATH_PAIRS) {
+    } else if (sdPairs >= MAX_SUDDEN_DEATH_PAIRS) {
       // udah 3 pasang sudden death (6 soal extra) masih seri → stop sebagai seri
       state.over = true;
     } else {
-      // seri → sudden death: tambah PASANGAN soal baru (1 per pemain) —
-      // filter duplikat best-effort (bank 48, kategori bisa lebih kecil)
+      // seri → sudden death: tambah PASANGAN soal baru (1 per pemain),
+      // filter duplikat best-effort — bank 236, kategori terkecil 76 > 12 tarkanan
       state.suddenDeath = true;
-      const more = quizDraw(state.cat, 2)
-        .filter((x) => !state.askedIds.has(x.id));
-      state.questions.push(...(more.length >= 2 ? more : quizDraw(state.cat, 2)));
+      const more = quizDraw(state.cat, 2).filter((x) => !state.askedIds.includes(x.id));
+      if (more.length < 2) more.push(...quizDraw(state.cat, 2 - more.length));
+      state.questions.push(...more);
     }
   }
 
@@ -113,7 +115,18 @@ function quizWinner(state) {
   return sa === sb ? null : (sa > sb ? a : b);
 }
 
+/** Guard reward quiz — dipanggil handler SEKALI di akhir (anti double-click race) */
+function quizReward(game, winnerId) {
+  if (game.state?.rewarded || game.rewarded) return [];
+  const winnerIds = winnerId ? [winnerId] : [];
+  const { rewardEnd } = require('./index');
+  const res = rewardEnd({ ...game, state: undefined, rewarded: undefined, guildId: game.guildId }, winnerIds);
+  game.state.rewarded = true; // tandai SETELAH reward sukses dijalankan
+  game.rewarded = true;
+  return res;
+}
+
 module.exports = {
-  quizNew, quizAnswer, quizPlayerAt, quizCurrent, quizWinner, quizDraw,
+  quizNew, quizAnswer, quizPlayerAt, quizCurrent, quizWinner, quizDraw, quizReward,
   ROUNDS_PER_PLAYER, QUIZ_BANK
 };

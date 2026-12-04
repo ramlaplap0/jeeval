@@ -326,7 +326,7 @@ assert.ok(games.WORD_BANK.length >= 300, 'word bank minimal 300 kata: ' + games.
     assert.ok(w.word.replace(/ /g, '').length <= 13, 'kata maksimal 13 huruf (biar layar muat): ' + w.word);
   }
 }
-const st = { word: 'kopi', hint: 'x', revealed: new Set(), lives: { u1: 3, u2: 3 } };
+const st = { word: 'kopi', hint: 'x', revealed: [], misses: [], lives: { u1: 3, u2: 3 } };
 const rK = games.tebakGuess(st, 'u1', 'k');
 assert.ok(rK.hit && !rK.solved, 'huruf k hit tapi belum solved');
 assert.ok(/K/.test(rK.display), 'display harus nunjukin K kebuka');
@@ -334,19 +334,22 @@ assert.ok(/○/.test(rK.display), 'huruf lain masih tertutup');
 assert.ok(games.tebakGuess(st, 'u1', 'o').hit, 'huruf o hit');
 const rX = games.tebakGuess(st, 'u2', 'z');
 assert.ok(!rX.hit && st.lives.u2 === 2, 'salah tebak = nyawa berkurang jadi 2');
+assert.ok(games.tebakGuess(st, 'u1', 'z').repeated, 'huruf SALAH gak bisa ditebak ulang (anti nyawa kebakar)');
+assert.ok(st.misses.includes('z') && st.misses.length === 1, 'misses tercatat sekali');
 assert.ok(games.tebakGuess(st, 'u2', 'k').repeated, 'huruf yang udah kebuka ditolak');
 assert.ok(games.tebakGuess(st, 'u2', '5').invalid, 'tebakan angka = invalid');
 assert.ok(games.tebakGuess(st, 'u2', 'p').hit, 'p hit, belum solved');
 const rI = games.tebakGuess(st, 'u1', 'i');
 assert.ok(rI.hit && rI.solved, 'huruf terakhir = solved!');
 // display kata dengan spasi: huruf 'susu' masih tertutup
-const st2 = { word: 'kopi susu', hint: 'x', revealed: new Set(['k','o','p','i']), lives: {} };
+const st2 = { word: 'kopi susu', hint: 'x', revealed: ['k','o','p','i'], misses: [], lives: {} };
 assert.ok(/○/.test(games.tebakDisplay(st2)), 'huruf susu belum kebuka = ada ○');
 // word bank & tebakNew valid
 assert.ok(games.WORD_BANK.length >= 25, 'bank kata minimal 25: ' + games.WORD_BANK.length);
 for (const e of games.WORD_BANK) assert.ok(/^[a-z ]{3,}$/.test(e.word), 'kata harus lowercase huruf+spasi: ' + e.word);
 const nb = games.tebakNew();
-assert.ok(nb.word && nb.hint && nb.revealed.size === 0, 'tebakNew state valid');
+assert.ok(nb.word && nb.hint && Array.isArray(nb.revealed) && nb.revealed.length === 0, 'tebakNew state valid (array, persist-safe)');
+assert.ok(Array.isArray(nb.misses) && nb.misses.length === 0, 'tebakNew misses array valid');
 
 // State manager: newGame, getGame, nextTurn, clearGame, expired
 const g1 = games.newGame('ch1', 'ttt', 'pA', 'pB');
